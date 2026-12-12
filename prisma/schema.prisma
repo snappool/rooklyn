@@ -1,0 +1,212 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Platform {
+  ROOKLYN
+  CHESSCOM
+  LICHESS
+  PGN_UPLOAD
+}
+
+enum MoveClass {
+  BRILLIANT
+  GREAT
+  BEST
+  EXCELLENT
+  GOOD
+  BOOK
+  INACCURACY
+  MISTAKE
+  MISS
+  BLUNDER
+}
+
+model User {
+  id           String              @id @default(cuid())
+  email        String              @unique
+  username     String              @unique
+  passwordHash String?
+  createdAt    DateTime            @default(now())
+  profile      Profile?
+  accounts     ExternalAccount[]
+  ratings      UserRating[]
+  games        Game[]
+  collections  Collection[]
+  repertoires  OpeningRepertoire[]
+  lessonProg   LessonProgress[]
+  preferences  UserPreference?
+  friends      Friendship[]        @relation("UserFriends")
+  friendOf     Friendship[]        @relation("FriendOfUser")
+}
+
+model Profile {
+  id     String  @id @default(cuid())
+  userId String  @unique
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio    String?
+}
+
+model ExternalAccount {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform    Platform
+  username    String
+  accessToken String?
+  @@unique([userId, platform])
+}
+
+model UserRating {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform    Platform
+  timeControl String
+  rating      Int
+  recordedAt  DateTime @default(now())
+  @@index([userId, platform, timeControl])
+}
+
+model Collection {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name   String
+  games  Game[]
+}
+
+model Game {
+  id           String        @id @default(cuid())
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collectionId String?
+  collection   Collection?   @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  platform     Platform
+  externalId   String?
+  white        String
+  black        String
+  result       String
+  timeControl  String?
+  eco          String?
+  opening      String?
+  pgn          String
+  initialFen   String?
+  favorite     Boolean       @default(false)
+  playedAt     DateTime?
+  createdAt    DateTime      @default(now())
+  moves        GameMove[]
+  analysis     GameAnalysis?
+  annotations  Annotation[]
+  @@index([userId, platform, playedAt])
+}
+
+model GameMove {
+  id             String            @id @default(cuid())
+  gameId         String
+  game           Game              @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  ply            Int
+  san            String
+  uci            String
+  fenAfter       String
+  evalCp         Int?
+  mateIn         Int?
+  classification MoveClass?
+  variations     EngineVariation[]
+  @@unique([gameId, ply])
+}
+
+model GameAnalysis {
+  id            String   @id @default(cuid())
+  gameId        String   @unique
+  game          Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  source        String   // "local-stockfish" | "cloud-lichess"
+  depth         Int
+  whiteAccuracy Float
+  blackAccuracy Float
+  completedAt   DateTime @default(now())
+}
+
+model EngineVariation {
+  id      String   @id @default(cuid())
+  moveId  String
+  move    GameMove @relation(fields: [moveId], references: [id], onDelete: Cascade)
+  multiPv Int
+  depth   Int
+  evalCp  Int?
+  mateIn  Int?
+  pvUci   String
+}
+
+model Annotation {
+  id     String @id @default(cuid())
+  gameId String
+  game   Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  ply    Int
+  note   String
+}
+
+model OpeningRepertoire {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name   String
+  color  String
+  pgn    String
+}
+
+model Puzzle {
+  id     String @id @default(cuid())
+  fen    String
+  moves  String // Space-separated UCI solution
+  themes String
+  rating Int
+}
+
+model LessonCourse {
+  id       String           @id @default(cuid())
+  slug     String           @unique
+  title    String
+  level    String
+  summary  String
+  progress LessonProgress[]
+}
+
+model LessonProgress {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    LessonCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  completed Boolean      @default(false)
+  updatedAt DateTime     @updatedAt
+  @@unique([userId, courseId])
+}
+
+model Friendship {
+  id       String @id @default(cuid())
+  userId   String
+  friendId String
+  user     User   @relation("UserFriends", fields: [userId], references: [id], onDelete: Cascade)
+  friend   User   @relation("FriendOfUser", fields: [friendId], references: [id], onDelete: Cascade)
+  status   String
+  @@unique([userId, friendId])
+}
+
+model UserPreference {
+  id           String  @id @default(cuid())
+  userId       String  @unique
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  boardTheme   String  @default("slate")
+  pieceSet     String  @default("cburnett")
+  uiTheme      String  @default("dark")
+  defaultDepth Int     @default(16)
+  multiPv      Int     @default(3)
+  autoQueen    Boolean @default(true)
+  premoves     Boolean @default(true)
+}
