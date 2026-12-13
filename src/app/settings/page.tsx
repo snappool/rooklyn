@@ -13,7 +13,7 @@ import {
 
 export default function SettingsPage() {
   const [prefs, setPrefs] = useState<RooklynPrefs>(DEFAULT_PREFS);
-  const [saved, setSaved] = useState(false);
+  const [status, setStatus] = useState("");
 
   useEffect(() => {
     setPrefs(readPrefs());
@@ -23,7 +23,16 @@ export default function SettingsPage() {
     const next = { ...prefs, ...patch };
     setPrefs(next);
     writePrefs(next);
-    setSaved(true);
+    setStatus("Saved");
+  }
+
+  function resetLocal() {
+    window.localStorage.removeItem("rooklyn:puzzles-progress");
+    window.localStorage.removeItem("rooklyn:lessons-done");
+    window.localStorage.removeItem("rooklyn:handles");
+    setPrefs(DEFAULT_PREFS);
+    writePrefs(DEFAULT_PREFS);
+    setStatus("Reset");
   }
 
   return (
@@ -39,6 +48,7 @@ export default function SettingsPage() {
               return (
                 <button
                   key={key}
+                  type="button"
                   onClick={() => update({ theme: key })}
                   className={`rounded-md border p-2 text-center space-y-1.5 ${
                     active ? "border-zinc-200 bg-zinc-800" : "border-zinc-800 hover:bg-zinc-900"
@@ -88,17 +98,31 @@ export default function SettingsPage() {
           />
         </label>
 
-        <div className="flex items-center gap-3">
-          <Button
-            size="sm"
-            onClick={() => {
-              writePrefs(prefs);
-              setSaved(true);
-            }}
-          >
-            Save
+        <label className="flex justify-between items-center">
+          <span>Collapse sidebar</span>
+          <input
+            type="checkbox"
+            checked={prefs.sidebarCollapsed}
+            onChange={(e) => update({ sidebarCollapsed: e.target.checked })}
+          />
+        </label>
+
+        <div className="flex items-center justify-between pt-2 border-t border-zinc-800">
+          <div className="flex items-center gap-3">
+            <Button
+              size="sm"
+              onClick={() => {
+                writePrefs(prefs);
+                setStatus("Saved");
+              }}
+            >
+              Save
+            </Button>
+            {status && <span className="text-zinc-400">{status}</span>}
+          </div>
+          <Button size="sm" variant="outline" onClick={resetLocal}>
+            Reset
           </Button>
-          {saved && <span className="text-emerald-400">Saved</span>}
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ export interface RooklynPrefs {
   depth: number;
   multiPv: number;
   autoQueen: boolean;
+  sidebarCollapsed: boolean;
 }
 
 export const BOARD_THEMES: Record<
@@ -22,6 +23,7 @@ export const DEFAULT_PREFS: RooklynPrefs = {
   depth: 14,
   multiPv: 3,
   autoQueen: true,
+  sidebarCollapsed: false,
 };
 
 export const PREFS_KEY = "rooklyn:prefs";
@@ -41,6 +43,10 @@ export function readPrefs(): RooklynPrefs {
       multiPv: typeof parsed.multiPv === "number" ? parsed.multiPv : DEFAULT_PREFS.multiPv,
       autoQueen:
         typeof parsed.autoQueen === "boolean" ? parsed.autoQueen : DEFAULT_PREFS.autoQueen,
+      sidebarCollapsed:
+        typeof parsed.sidebarCollapsed === "boolean"
+          ? parsed.sidebarCollapsed
+          : DEFAULT_PREFS.sidebarCollapsed,
     };
   } catch {
     return DEFAULT_PREFS;

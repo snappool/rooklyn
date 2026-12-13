@@ -32,13 +32,13 @@ const MODE_CONFIG: Record<AnalysisMode, { depth: number; multiPv: number; label:
 const CLASSES = [
   { key: "BRILLIANT", label: "Brilliant", symbol: "!!", color: "text-cyan-400" },
   { key: "GREAT", label: "Great", symbol: "!", color: "text-sky-400" },
-  { key: "BEST", label: "Best", symbol: "★", color: "text-emerald-400" },
-  { key: "EXCELLENT", label: "Excellent", symbol: "✓", color: "text-emerald-300" },
-  { key: "GOOD", label: "Good", symbol: "·", color: "text-lime-300" },
+  { key: "BEST", label: "Best", symbol: "â˜…", color: "text-emerald-400" },
+  { key: "EXCELLENT", label: "Excellent", symbol: "âœ“", color: "text-emerald-300" },
+  { key: "GOOD", label: "Good", symbol: "Â·", color: "text-lime-300" },
   { key: "BOOK", label: "Book", symbol: "B", color: "text-amber-300" },
   { key: "INACCURACY", label: "Inaccuracy", symbol: "?!", color: "text-yellow-400" },
   { key: "MISTAKE", label: "Mistake", symbol: "?", color: "text-orange-400" },
-  { key: "MISS", label: "Miss", symbol: "×", color: "text-rose-400" },
+  { key: "MISS", label: "Miss", symbol: "Ã—", color: "text-rose-400" },
   { key: "BLUNDER", label: "Blunder", symbol: "??", color: "text-red-500" },
 ] as const;
 
@@ -78,6 +78,7 @@ function scoreToWhiteCp(evalCp: number | null, mateIn: number | null, turn: "w" 
 }
 
 export default function AnalyzePage() {
+  const [importTab, setImportTab] = useState<"chesscom" | "lichess" | "pgn">("chesscom");
   const [pgnInput, setPgnInput] = useState("");
   const [fenInput, setFenInput] = useState("");
   const [ccUser, setCcUser] = useState("");
@@ -544,7 +545,7 @@ export default function AnalyzePage() {
           {reviewProgress && (
             <p className="text-xs font-mono text-zinc-300">
               {reviewProgress.done}/{reviewProgress.total}
-              {whiteAcc !== null && blackAcc !== null ? ` · W ${whiteAcc}% · B ${blackAcc}%` : ""}
+              {whiteAcc !== null && blackAcc !== null ? ` Â· W ${whiteAcc}% Â· B ${blackAcc}%` : ""}
             </p>
           )}
 
@@ -574,12 +575,12 @@ export default function AnalyzePage() {
           {activeReview && (
             <div className="rounded border border-zinc-800 bg-zinc-950 p-2.5 text-xs font-mono space-y-1">
               <div>
-                <span className="text-white font-semibold">{activeReview.san}</span> ·{" "}
+                <span className="text-white font-semibold">{activeReview.san}</span> Â·{" "}
                 <span className={CLASS_META[activeReview.classification]?.color ?? "text-zinc-300"}>
                   {CLASS_META[activeReview.classification]?.label ?? activeReview.classification}
                 </span>
               </div>
-              <div className="text-zinc-400">Best: {activeReview.bestUci || "—"}</div>
+              <div className="text-zinc-400">Best: {activeReview.bestUci || "â€”"}</div>
             </div>
           )}
 
@@ -588,7 +589,7 @@ export default function AnalyzePage() {
               <div className="text-zinc-500">Cloud</div>
               {cloudPvs.map((pv, i) => (
                 <div key={i} className="truncate text-zinc-300">
-                  {pv.mate !== undefined ? `M${pv.mate}` : `${((pv.cp ?? 0) / 100).toFixed(2)}`} · {pv.moves}
+                  {pv.mate !== undefined ? `M${pv.mate}` : `${((pv.cp ?? 0) / 100).toFixed(2)}`} Â· {pv.moves}
                 </div>
               ))}
             </div>
@@ -628,15 +629,41 @@ export default function AnalyzePage() {
         </div>
 
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-3">
-          <h2 className="text-sm font-semibold">Import</h2>
-          <Tabs defaultValue="chesscom">
-            <TabsList className="grid grid-cols-3 w-full">
-              <TabsTrigger value="chesscom">Chess.com</TabsTrigger>
-              <TabsTrigger value="lichess">Lichess</TabsTrigger>
-              <TabsTrigger value="pgn">PGN / FEN</TabsTrigger>
-            </TabsList>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">Import</h2>
+            <div className="flex items-center gap-1 text-xs">
+              <button
+                type="button"
+                onClick={() => setImportTab("chesscom")}
+                className={`rounded px-2 py-1 ${
+                  importTab === "chesscom" ? "bg-zinc-200 text-zinc-950 font-medium" : "text-zinc-400 hover:bg-zinc-800"
+                }`}
+              >
+                Chess.com
+              </button>
+              <button
+                type="button"
+                onClick={() => setImportTab("lichess")}
+                className={`rounded px-2 py-1 ${
+                  importTab === "lichess" ? "bg-zinc-200 text-zinc-950 font-medium" : "text-zinc-400 hover:bg-zinc-800"
+                }`}
+              >
+                Lichess
+              </button>
+              <button
+                type="button"
+                onClick={() => setImportTab("pgn")}
+                className={`rounded px-2 py-1 ${
+                  importTab === "pgn" ? "bg-zinc-200 text-zinc-950 font-medium" : "text-zinc-400 hover:bg-zinc-800"
+                }`}
+              >
+                PGN / FEN
+              </button>
+            </div>
+          </div>
 
-            <TabsContent value="chesscom" className="space-y-2 pt-2">
+          {importTab === "chesscom" && (
+            <div className="flex gap-2">
               <Input
                 value={ccUser}
                 onChange={(e) => setCcUser(e.target.value)}
@@ -644,11 +671,13 @@ export default function AnalyzePage() {
                 placeholder="Username"
               />
               <Button size="sm" onClick={() => void fetchChessCom()} disabled={fetching || !ccUser.trim()}>
-                {fetching ? "Loading..." : "Fetch"}
+                {fetching ? "..." : "Fetch"}
               </Button>
-            </TabsContent>
+            </div>
+          )}
 
-            <TabsContent value="lichess" className="space-y-2 pt-2">
+          {importTab === "lichess" && (
+            <div className="flex gap-2">
               <Input
                 value={liUser}
                 onChange={(e) => setLiUser(e.target.value)}
@@ -656,19 +685,46 @@ export default function AnalyzePage() {
                 placeholder="Username"
               />
               <Button size="sm" onClick={() => void fetchLichess()} disabled={fetching || !liUser.trim()}>
-                {fetching ? "Loading..." : "Fetch"}
+                {fetching ? "..." : "Fetch"}
               </Button>
-            </TabsContent>
+            </div>
+          )}
 
-            <TabsContent value="pgn" className="space-y-2 pt-2">
+          {importTab === "pgn" && (
+            <div className="space-y-2">
               <textarea
                 value={pgnInput}
                 onChange={(e) => setPgnInput(e.target.value)}
-                placeholder="PGN"
-                className="w-full h-24 rounded-md border border-zinc-800 bg-zinc-950 p-2 text-xs font-mono"
+                placeholder="Paste PGN or FEN"
+                className="w-full h-24 rounded-md border border-zinc-800 bg-zinc-950 p-2.5 text-xs font-mono"
               />
-              <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" onClick={() => loadAndAutoReview(pgnInput)}>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const text = pgnInput.trim();
+                    if (!text) return;
+                    if (text.split("/").length === 8 && !text.includes("\n")) {
+                      setFenInput(text);
+                      try {
+                        const c = new Chess(text);
+                        const fen = c.fen();
+                        setBaseFen(fen);
+                        setMoves([]);
+                        setPly(0);
+                        setReviewed({});
+                        setRunning(true);
+                        void evalPositionOnce(fen, MODE_CONFIG[mode].depth, MODE_CONFIG[mode].multiPv).then(() =>
+                          setRunning(false)
+                        );
+                      } catch {
+                        setImportError("Invalid FEN");
+                      }
+                    } else {
+                      loadAndAutoReview(text);
+                    }
+                  }}
+                >
                   Load
                 </Button>
                 <label className="cursor-pointer rounded-md border border-zinc-700 px-3 py-1.5 text-xs hover:bg-zinc-800">
@@ -681,18 +737,8 @@ export default function AnalyzePage() {
                   />
                 </label>
               </div>
-              <div className="flex gap-2 pt-1">
-                <Input
-                  value={fenInput}
-                  onChange={(e) => setFenInput(e.target.value)}
-                  placeholder="FEN"
-                />
-                <Button size="sm" variant="outline" onClick={loadFenPosition}>
-                  Load
-                </Button>
-              </div>
-            </TabsContent>
-          </Tabs>
+            </div>
+          )}
 
           {importError && <p className="text-xs text-red-400">{importError}</p>}
 
