@@ -1,20 +1,28 @@
-﻿import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+
+const CARDS = [
+  { href: "/play", title: "Play" },
+  { href: "/analyze", title: "Analyze" },
+  { href: "/games", title: "Games" },
+  { href: "/puzzles", title: "Puzzles" },
+  { href: "/openings", title: "Openings" },
+  { href: "/learn", title: "Learn" },
+];
 
 export default function HomePage() {
   return (
-    <div className="p-6 lg:p-10 max-w-3xl space-y-4">
+    <div className="p-6 max-w-4xl space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Rooklyn</h1>
-      <p className="text-sm text-zinc-400">
-        Play anywhere. Import everywhere. Analyze deeply. Learn continuously.
-      </p>
-      <div className="flex flex-wrap gap-3 pt-2">
-        <Link href="/analyze">
-          <Button>Open Universal Analyzer</Button>
-        </Link>
-        <Link href="/play">
-          <Button variant="outline">Play Chess</Button>
-        </Link>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {CARDS.map((c) => (
+          <Link
+            key={c.href}
+            href={c.href}
+            className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5 text-sm font-medium hover:bg-zinc-800/70 transition-colors"
+          >
+            {c.title}
+          </Link>
+        ))}
       </div>
     </div>
   );

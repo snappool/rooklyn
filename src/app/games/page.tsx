@@ -1,8 +1,7 @@
-﻿"use client";
+"use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 
 interface SavedGame {
   id: string;
@@ -10,95 +9,65 @@ interface SavedGame {
   white: string;
   black: string;
   result: string;
-  eco?: string | null;
-  opening?: string | null;
-  timeControl?: string | null;
+  playedAt: string;
+  analysis?: {
+    depth: number;
+    whiteAccuracy: number;
+    blackAccuracy: number;
+  } | null;
 }
 
 export default function GamesPage() {
-  const [userId, setUserId] = useState("");
-  const [opponent, setOpponent] = useState("");
-  const [opening, setOpening] = useState("");
   const [games, setGames] = useState<SavedGame[]>([]);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  async function loadGames() {
-    setError(null);
-    if (!userId.trim()) return setError("Enter a User ID to query saved games.");
-    const q = new URLSearchParams({ userId: userId.trim() });
-    if (opponent.trim()) q.set("opponent", opponent.trim());
-    if (opening.trim()) q.set("opening", opening.trim());
-    const res = await fetch(`/api/games?${q.toString()}`);
-    const data = await res.json();
-    if (!res.ok) return setError(data.error ?? "Failed to load games");
-    setGames(data.games ?? []);
-    setSelected([]);
-  }
-
-  async function bulkDelete() {
-    if (selected.length === 0) return;
-    await fetch("/api/games", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId: userId.trim(), ids: selected }),
-    });
-    await loadGames();
-  }
+  useEffect(() => {
+    fetch("/api/games")
+      .then((r) => (r.ok ? r.json() : { games: [] }))
+      .then((d) => setGames(Array.isArray(d) ? d : d.games ?? []))
+      .catch(() => setGames([]))
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
-    <div className="p-6 max-w-5xl space-y-4">
-      <h1 className="text-xl font-semibold">Game Library</h1>
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-        <Input value={userId} onChange={(e) => setUserId(e.target.value)} placeholder="User ID" />
-        <Input value={opponent} onChange={(e) => setOpponent(e.target.value)} placeholder="Opponent" />
-        <Input value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="Opening or ECO" />
-        <div className="flex gap-2">
-          <Button onClick={loadGames}>Search</Button>
-          {userId.trim() && (
-            <a href={`/api/games?userId=${encodeURIComponent(userId.trim())}&format=pgn`}>
-              <Button variant="outline">Export PGN</Button>
-            </a>
-          )}
+    <div className="p-6 max-w-4xl space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">Games</h1>
+        <Link
+          href="/analyze"
+          className="rounded-md border border-zinc-700 px-3 py-1.5 text-xs hover:bg-zinc-800"
+        >
+          Import
+        </Link>
+      </div>
+
+      {loading ? (
+        <div className="text-xs text-zinc-400">Loading...</div>
+      ) : games.length === 0 ? (
+        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-6 text-xs text-zinc-400">
+          No saved games.
         </div>
-      </div>
-
-      {error && <p className="text-xs text-red-400">{error}</p>}
-
-      {selected.length > 0 && (
-        <Button variant="destructive" size="sm" onClick={bulkDelete}>
-          Delete selected ({selected.length})
-        </Button>
+      ) : (
+        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 divide-y divide-zinc-800 text-xs font-mono">
+          {games.map((g) => (
+            <div key={g.id} className="px-4 py-3 flex items-center justify-between gap-4">
+              <div className="min-w-0 truncate text-zinc-100">
+                {g.white} vs {g.black}
+              </div>
+              <div className="flex items-center gap-4 shrink-0 text-zinc-400">
+                {g.analysis && (
+                  <span>
+                    W {Math.round(g.analysis.whiteAccuracy)}% · B{" "}
+                    {Math.round(g.analysis.blackAccuracy)}%
+                  </span>
+                )}
+                <span>{g.result}</span>
+                <span>{g.platform}</span>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
-
-      <div className="divide-y divide-zinc-800 border border-zinc-800 rounded-lg">
-        {games.length === 0 ? (
-          <p className="p-4 text-xs text-zinc-500">No games loaded yet.</p>
-        ) : (
-          games.map((g) => (
-            <label key={g.id} className="flex items-center justify-between gap-3 p-3 text-xs hover:bg-zinc-900">
-              <span className="flex items-center gap-2 min-w-0">
-                <input
-                  type="checkbox"
-                  checked={selected.includes(g.id)}
-                  onChange={(e) =>
-                    setSelected((prev) =>
-                      e.target.checked ? [...prev, g.id] : prev.filter((id) => id !== g.id)
-                    )
-                  }
-                />
-                <span className="truncate font-medium">
-                  {g.white} vs {g.black}
-                </span>
-                <span className="text-zinc-500">
-                  {g.platform} {g.eco ? `· ${g.eco}` : ""} {g.timeControl ? `· ${g.timeControl}` : ""}
-                </span>
-              </span>
-              <span className="font-mono text-zinc-300 shrink-0">{g.result}</span>
-            </label>
-          ))
-        )}
-      </div>
     </div>
   );
 }

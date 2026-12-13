@@ -21,6 +21,7 @@ import { detectTacticalFlags } from "@/lib/analysis/tactics";
 import type { EngineLine } from "@/workers/stockfish.worker";
 
 type AnalysisMode = "quick" | "full" | "deep";
+type Platform = "ROOKLYN" | "CHESSCOM" | "LICHESS" | "PGN_UPLOAD";
 
 const MODE_CONFIG: Record<AnalysisMode, { depth: number; multiPv: number; label: string }> = {
   quick: { depth: 10, multiPv: 2, label: "Quick" },
@@ -45,7 +46,7 @@ const CLASS_META: Record<string, { label: string; symbol: string; color: string 
   Object.fromEntries(CLASSES.map((c) => [c.key, c]));
 
 interface ImportedSummary {
-  platform: string;
+  platform: Platform;
   white: string;
   black: string;
   result: string;
@@ -56,11 +57,18 @@ interface ReviewedPly {
   ply: number;
   san: string;
   uci: string;
+  fenAfter: string;
   evalCp: number;
   mateIn: number | null;
   bestUci: string;
   classification: string;
   cpLoss: number;
+}
+
+interface CloudPv {
+  moves: string;
+  cp?: number;
+  mate?: number;
 }
 
 function scoreToWhiteCp(evalCp: number | null, mateIn: number | null, turn: "w" | "b"): number {
@@ -74,10 +82,13 @@ export default function AnalyzePage() {
   const [fenInput, setFenInput] = useState("");
   const [ccUser, setCcUser] = useState("");
   const [liUser, setLiUser] = useState("");
+  const [saveUserId, setSaveUserId] = useState("");
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [fetching, setFetching] = useState(false);
   const [importedList, setImportedList] = useState<ImportedSummary[]>([]);
   const [importError, setImportError] = useState<string | null>(null);
 
+  const [gameMeta, setGameMeta] = useState<ImportedSummary | null>(null);
   const [baseFen, setBaseFen] = useState<string | undefined>(undefined);
   const [moves, setMoves] = useState<Array<{ san: string; uci: string; fenAfter: string }>>([]);
   const [ply, setPly] = useState(0);
@@ -86,6 +97,7 @@ export default function AnalyzePage() {
   const [reviewProgress, setReviewProgress] = useState<{ done: number; total: number } | null>(null);
   const [reviewed, setReviewed] = useState<Record<number, ReviewedPly>>({});
   const [lines, setLines] = useState<Record<number, EngineLine>>({});
+  const [cloudPvs, setCloudPvs] = useState<CloudPv[]>([]);
 
   const workerRef = useRef<Worker | null>(null);
   const pendingResolve = useRef<
@@ -160,6 +172,7 @@ export default function AnalyzePage() {
       if (moveList.length === 0) return;
       cancelReview.current = false;
       setReviewed({});
+      setSaveStatus(null);
       setRunning(true);
       const cfg = MODE_CONFIG[selectedMode];
       const fens = [new Chess(startFen).fen(), ...moveList.map((m) => m.fenAfter)];
@@ -209,6 +222,7 @@ export default function AnalyzePage() {
             ply: i + 1,
             san: moveList[i].san,
             uci: moveList[i].uci,
+            fenAfter: moveList[i].fenAfter,
             evalCp: afterWhite,
             mateIn: after.top?.mateIn ?? null,
             bestUci: prev.bestmove,
@@ -236,6 +250,7 @@ export default function AnalyzePage() {
     const m = next.move({ from, to, promotion });
     if (!m) return false;
     stopEngine();
+    setCloudPvs([]);
     const uci = `${m.from}${m.to}${m.promotion ?? ""}`;
     const trimmed = moves.slice(0, ply);
     const updated = [...trimmed, { san: m.san, uci, fenAfter: next.fen() }];
@@ -248,8 +263,9 @@ export default function AnalyzePage() {
     return true;
   }
 
-  function loadAndAutoReview(pgn: string) {
+  function loadAndAutoReview(pgn: string, meta?: ImportedSummary) {
     setImportError(null);
+    setCloudPvs([]);
     stopEngine();
     try {
       const chess = new Chess();
@@ -265,6 +281,15 @@ export default function AnalyzePage() {
           fenAfter: replay.fen(),
         };
       });
+      setGameMeta(
+        meta ?? {
+          platform: "PGN_UPLOAD",
+          white: headers.White ?? "White",
+          black: headers.Black ?? "Black",
+          result: headers.Result ?? "*",
+          pgn,
+        }
+      );
       setBaseFen(headers.FEN);
       setMoves(parsed);
       setPly(0);
@@ -276,6 +301,7 @@ export default function AnalyzePage() {
 
   function loadFenPosition() {
     setImportError(null);
+    setCloudPvs([]);
     stopEngine();
     try {
       const chess = new Chess(fenInput.trim());
@@ -291,6 +317,74 @@ export default function AnalyzePage() {
     } catch {
       setImportError("Invalid FEN");
     }
+  }
+
+  async function handlePgnFile(file?: File) {
+    if (!file) return;
+    setImportError(null);
+    const raw = await file.text();
+    const res = await fetch("/api/import/pgn", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pgn: raw }),
+    });
+    const data = await res.json();
+    if (!res.ok) return setImportError("Invalid file");
+    const parsedGames: ImportedSummary[] = data.games ?? [];
+    if (parsedGames.length === 1) {
+      loadAndAutoReview(parsedGames[0].pgn, parsedGames[0]);
+    } else if (parsedGames.length > 1) {
+      setImportedList(parsedGames);
+    } else {
+      setImportError(data.errors?.[0] ?? "No games");
+    }
+  }
+
+  async function fetchCloud() {
+    setCloudPvs([]);
+    const res = await fetch(
+      `/api/analysis/cloud?fen=${encodeURIComponent(currentFen)}&multiPv=3`
+    );
+    if (!res.ok) return;
+    const data = await res.json();
+    setCloudPvs(data.pvs ?? []);
+  }
+
+  async function saveAnalysis() {
+    setSaveStatus(null);
+    const sorted = Object.values(reviewed).sort((a, b) => a.ply - b.ply);
+    if (!saveUserId.trim() || !gameMeta || sorted.length === 0) {
+      setSaveStatus("Need User ID + review");
+      return;
+    }
+    const res = await fetch("/api/analysis/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId: saveUserId.trim(),
+        platform: gameMeta.platform,
+        white: gameMeta.white,
+        black: gameMeta.black,
+        result: gameMeta.result,
+        pgn: gameMeta.pgn,
+        source: "local-stockfish",
+        depth: MODE_CONFIG[mode].depth,
+        whiteAccuracy: whiteAcc ?? 0,
+        blackAccuracy: blackAcc ?? 0,
+        moves: sorted.map((r) => ({
+          ply: r.ply,
+          san: r.san,
+          uci: r.uci,
+          fenAfter: r.fenAfter,
+          evalCp: r.evalCp,
+          mateIn: r.mateIn,
+          classification: r.classification,
+          bestUci: r.bestUci || undefined,
+          depth: MODE_CONFIG[mode].depth,
+        })),
+      }),
+    });
+    setSaveStatus(res.ok ? "Saved" : "Save failed");
   }
 
   async function fetchChessCom() {
@@ -489,7 +583,18 @@ export default function AnalyzePage() {
             </div>
           )}
 
-          <div className="flex gap-2">
+          {cloudPvs.length > 0 && (
+            <div className="rounded border border-zinc-800 bg-zinc-950 p-2.5 text-xs font-mono space-y-1">
+              <div className="text-zinc-500">Cloud</div>
+              {cloudPvs.map((pv, i) => (
+                <div key={i} className="truncate text-zinc-300">
+                  {pv.mate !== undefined ? `M${pv.mate}` : `${((pv.cp ?? 0) / 100).toFixed(2)}`} · {pv.moves}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
               onClick={() => void runFullReview(baseFen, moves, mode)}
@@ -502,7 +607,24 @@ export default function AnalyzePage() {
                 Stop
               </Button>
             )}
+            <Button size="sm" variant="outline" onClick={() => void fetchCloud()}>
+              Cloud
+            </Button>
           </div>
+
+          {allReviewed.length > 0 && (
+            <div className="flex items-center gap-2 pt-1">
+              <Input
+                value={saveUserId}
+                onChange={(e) => setSaveUserId(e.target.value)}
+                placeholder="User ID"
+              />
+              <Button size="sm" variant="outline" onClick={() => void saveAnalysis()}>
+                Save
+              </Button>
+              {saveStatus && <span className="text-xs text-zinc-400 shrink-0">{saveStatus}</span>}
+            </div>
+          )}
         </div>
 
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-3">
@@ -545,9 +667,20 @@ export default function AnalyzePage() {
                 placeholder="PGN"
                 className="w-full h-24 rounded-md border border-zinc-800 bg-zinc-950 p-2 text-xs font-mono"
               />
-              <Button size="sm" onClick={() => loadAndAutoReview(pgnInput)}>
-                Load
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" onClick={() => loadAndAutoReview(pgnInput)}>
+                  Load
+                </Button>
+                <label className="cursor-pointer rounded-md border border-zinc-700 px-3 py-1.5 text-xs hover:bg-zinc-800">
+                  File
+                  <input
+                    type="file"
+                    accept=".pgn,text/plain"
+                    className="hidden"
+                    onChange={(e) => void handlePgnFile(e.target.files?.[0])}
+                  />
+                </label>
+              </div>
               <div className="flex gap-2 pt-1">
                 <Input
                   value={fenInput}
@@ -568,7 +701,7 @@ export default function AnalyzePage() {
               {importedList.map((g, i) => (
                 <button
                   key={`${g.white}-${g.black}-${i}`}
-                  onClick={() => loadAndAutoReview(g.pgn)}
+                  onClick={() => loadAndAutoReview(g.pgn, g)}
                   className="w-full text-left px-2.5 py-2 text-xs hover:bg-zinc-800/70 flex justify-between gap-2"
                 >
                   <span className="truncate">

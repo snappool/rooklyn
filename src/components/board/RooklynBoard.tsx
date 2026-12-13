@@ -1,9 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import { AnimatePresence, motion } from "framer-motion";
+import {
+  BOARD_THEMES,
+  DEFAULT_PREFS,
+  PREFS_EVENT,
+  readPrefs,
+  type BoardThemeKey,
+} from "@/lib/prefs/store";
 
 type Arrow = { startSquare: string; endSquare: string; color: string };
 type PromotionPiece = "q" | "r" | "b" | "n";
@@ -29,7 +36,25 @@ export function RooklynBoard({
 }) {
   const [selected, setSelected] = useState<Square | null>(null);
   const [pendingPromo, setPendingPromo] = useState<{ from: Square; to: Square } | null>(null);
+  const [themeKey, setThemeKey] = useState<BoardThemeKey>(DEFAULT_PREFS.theme);
+  const [autoQueen, setAutoQueen] = useState<boolean>(DEFAULT_PREFS.autoQueen);
 
+  useEffect(() => {
+    const sync = () => {
+      const p = readPrefs();
+      setThemeKey(p.theme);
+      setAutoQueen(p.autoQueen);
+    };
+    sync();
+    window.addEventListener(PREFS_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(PREFS_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  const theme = BOARD_THEMES[themeKey];
   const chess = useMemo(() => new Chess(fen), [fen]);
 
   const outcome = useMemo(() => {
@@ -87,6 +112,11 @@ export function RooklynBoard({
     const legal = chess.moves({ square: from, verbose: true }).some((m) => m.to === to);
     if (!legal) return false;
     if (!promo && isPromotionMove(from, to)) {
+      if (autoQueen) {
+        const ok = onMove(from, to, "q");
+        setSelected(null);
+        return ok;
+      }
       setPendingPromo({ from, to });
       setSelected(null);
       return false;
@@ -145,12 +175,8 @@ export function RooklynBoard({
 
   return (
     <motion.div
-      className="relative w-full max-w-[440px] select-none"
-      animate={
-        outcome?.kind === "checkmate"
-          ? { x: [0, -6, 6, -4, 4, 0] }
-          : { x: 0 }
-      }
+      className="relative w-full max-w-[440px] select-none rounded-lg overflow-hidden border border-zinc-800 shadow-xl"
+      animate={outcome?.kind === "checkmate" ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
       transition={{ duration: 0.45 }}
     >
       <Chessboard
@@ -158,6 +184,8 @@ export function RooklynBoard({
           position: fen,
           boardOrientation: orientation,
           allowDragging: interactive && Boolean(onMove) && !outcome,
+          lightSquareStyle: { backgroundColor: theme.light },
+          darkSquareStyle: { backgroundColor: theme.dark },
           squareStyles,
           arrows,
           onSquareClick: ({ square }) => {
