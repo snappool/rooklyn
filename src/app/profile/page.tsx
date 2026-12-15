@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 const HANDLES_KEY = "rooklyn:handles";
 
 export default function ProfilePage() {
+  const [userId, setUserId] = useState("");
   const [cc, setCc] = useState("");
   const [li, setLi] = useState("");
   const [saved, setSaved] = useState(false);
@@ -14,7 +15,8 @@ export default function ProfilePage() {
     try {
       const raw = window.localStorage.getItem(HANDLES_KEY);
       if (!raw) return;
-      const parsed = JSON.parse(raw) as { cc?: string; li?: string };
+      const parsed = JSON.parse(raw) as { userId?: string; cc?: string; li?: string };
+      setUserId(parsed.userId ?? "");
       setCc(parsed.cc ?? "");
       setLi(parsed.li ?? "");
     } catch {
@@ -23,7 +25,10 @@ export default function ProfilePage() {
   }, []);
 
   function save() {
-    window.localStorage.setItem(HANDLES_KEY, JSON.stringify({ cc: cc.trim(), li: li.trim() }));
+    window.localStorage.setItem(
+      HANDLES_KEY,
+      JSON.stringify({ userId: userId.trim(), cc: cc.trim(), li: li.trim() })
+    );
     setSaved(true);
   }
 
@@ -33,7 +38,7 @@ export default function ProfilePage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-2">
           <div className="font-semibold text-sm">Rooklyn</div>
-          <div className="font-mono text-zinc-400">Local</div>
+          <Input value={userId} onChange={(e) => setUserId(e.target.value)} placeholder="User ID" />
         </div>
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-2">
           <div className="font-semibold text-sm">Chess.com</div>

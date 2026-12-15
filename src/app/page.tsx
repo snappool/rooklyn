@@ -2,34 +2,101 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BookOpen,
-  GraduationCap,
-  History,
-  Microscope,
-  Puzzle,
-  Settings,
-  Swords,
-} from "lucide-react";
+import { ChevronRight, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { TIME_CONTROLS } from "@/lib/play/bots";
 import { PUZZLE_BANK } from "@/lib/puzzles/bank";
 
-const CARDS = [
-  { href: "/play", title: "Play", icon: Swords },
-  { href: "/analyze", title: "Analyze", icon: Microscope },
-  { href: "/games", title: "Games", icon: History },
-  { href: "/puzzles", title: "Puzzles", icon: Puzzle },
-  { href: "/openings", title: "Openings", icon: BookOpen },
-  { href: "/learn", title: "Learn", icon: GraduationCap },
-];
+interface RecentGame {
+  id: string;
+  platform: string;
+  white: string;
+  black: string;
+  result: string;
+  pgn?: string;
+  analysis?: {
+    whiteAccuracy: number;
+    blackAccuracy: number;
+  } | null;
+}
+
+const QUICK_TCS = TIME_CONTROLS.filter((t) =>
+  ["3+0", "5+0", "10+0", "15+10", "30+0"].includes(t.id)
+);
+
+function getGreeting(): string {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning";
+  if (h < 18) return "Good afternoon";
+  return "Good evening";
+}
+
+function resultTone(res: string): string {
+  if (res === "1-0") return "text-[#81b64c]";
+  if (res === "0-1") return "text-[#cf6e6e]";
+  return "text-[#6b9fd4]";
+}
 
 export default function HomePage() {
+  const [handles, setHandles] = useState<{ userId?: string; cc?: string; li?: string }>({});
+  const [games, setGames] = useState<RecentGame[]>([]);
+  const [syncing, setSyncing] = useState(false);
   const [puzzlesSolved, setPuzzlesSolved] = useState(0);
   const [lessonsDone, setLessonsDone] = useState(0);
-  const [handles, setHandles] = useState<{ cc?: string; li?: string }>({});
+  const [selectedTc, setSelectedTc] = useState("10+0");
+  const [greeting, setGreeting] = useState("Welcome");
+
+  async function loadGames(ccHandle?: string) {
+    setSyncing(true);
+    try {
+      const savedRes = await fetch("/api/games");
+      if (savedRes.ok) {
+        const d = await savedRes.json();
+        const list: RecentGame[] = Array.isArray(d) ? d : d.games ?? [];
+        if (list.length > 0) {
+          setGames(list.slice(0, 6));
+          return;
+        }
+      }
+      if (ccHandle) {
+        const ccRes = await fetch(
+          `/api/import/chesscom?username=${encodeURIComponent(ccHandle)}&max=6`
+        );
+        if (ccRes.ok) {
+          const d = await ccRes.json();
+          const imported = (d.games ?? []).map(
+            (
+              g: { platform: string; white: string; black: string; result: string; pgn: string },
+              i: number
+            ) => ({
+              id: `cc-${i}`,
+              platform: g.platform,
+              white: g.white,
+              black: g.black,
+              result: g.result,
+              pgn: g.pgn,
+            })
+          );
+          setGames(imported);
+        }
+      }
+    } catch {
+      // ignore offline fetch errors
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   useEffect(() => {
+    setGreeting(getGreeting());
+    let ccHandle = "";
     try {
+      const hRaw = window.localStorage.getItem("rooklyn:handles");
+      if (hRaw) {
+        const parsed = JSON.parse(hRaw) as { userId?: string; cc?: string; li?: string };
+        setHandles(parsed);
+        ccHandle = parsed.cc ?? "";
+      }
       const pRaw = window.localStorage.getItem("rooklyn:puzzles-progress");
       if (pRaw) {
         const parsed = JSON.parse(pRaw) as { solved?: number[] };
@@ -40,90 +107,202 @@ export default function HomePage() {
         const parsed = JSON.parse(lRaw) as string[];
         setLessonsDone(Array.isArray(parsed) ? parsed.length : 0);
       }
-      const hRaw = window.localStorage.getItem("rooklyn:handles");
-      if (hRaw) setHandles(JSON.parse(hRaw) as { cc?: string; li?: string });
     } catch {
       // ignore
     }
+    void loadGames(ccHandle);
   }, []);
 
+  const displayName = handles.userId || handles.cc || handles.li || "Player";
+  const initial = displayName.slice(0, 1).toUpperCase();
+
   return (
-    <div className="p-6 max-w-5xl space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
-          Rooklyn
+    <div className="p-6 max-w-6xl space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-xl font-semibold tracking-tight text-[#f5f1e8]">
+          <span className="rk-wordmark text-2xl tracking-[0.18em] text-[#f3e3c9]">ROOK<span className="text-[#e5c99f]">LYN</span></span>
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 text-xs font-mono">
           <Link
-            href="/play"
-            className="rounded-md bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-950 hover:bg-zinc-200"
+            href="/puzzles"
+            className="rounded-md border border-[#d4a44b]/35 bg-[#d4a44b]/10 px-2.5 py-1 text-[#e0b35a] hover:bg-[#d4a44b]/15"
           >
-            Play
+            Puzzles {puzzlesSolved}/{PUZZLE_BANK.length}
           </Link>
           <Link
-            href="/analyze"
-            className="rounded-md border border-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-900"
+            href="/learn"
+            className="rounded-md border border-[#6b9fd4]/35 bg-[#6b9fd4]/10 px-2.5 py-1 text-[#6b9fd4] hover:bg-[#6b9fd4]/15"
           >
-            Analyze
+            Lessons {lessonsDone}/4
           </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
-        <Link
-          href="/puzzles"
-          className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 flex items-center justify-between hover:border-zinc-700"
-        >
-          <span className="text-zinc-400">Puzzles</span>
-          <span className="text-zinc-100">
-            {puzzlesSolved}/{PUZZLE_BANK.length}
+      <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#d4a44b]/45 bg-[#d4a44b]/15 text-sm font-semibold text-[#f5e6c8]">
+            {initial}
           </span>
-        </Link>
-        <Link
-          href="/learn"
-          className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 flex items-center justify-between hover:border-zinc-700"
-        >
-          <span className="text-zinc-400">Learn</span>
-          <span className="text-zinc-100">{lessonsDone}/4</span>
-        </Link>
-        <Link
-          href="/profile"
-          className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 flex items-center justify-between hover:border-zinc-700"
-        >
-          <span className="text-zinc-400">Linked</span>
-          <span className="text-zinc-100 truncate max-w-[140px]">
-            {[handles.cc, handles.li].filter(Boolean).join(" · ") || "—"}
-          </span>
-        </Link>
-      </div>
+          <div className="min-w-0">
+            <div className="text-sm font-medium text-[#f5f1e8] truncate">{displayName}</div>
+            <div className="text-xs font-mono text-zinc-400 truncate flex flex-wrap gap-3">
+              {handles.cc ? (
+                <span className="text-[#81b64c]">Chess.com · {handles.cc}</span>
+              ) : null}
+              {handles.li ? (
+                <span className="text-[#6b9fd4]">Lichess · {handles.li}</span>
+              ) : null}
+              {!handles.cc && !handles.li && <span>No linked handles</span>}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 text-xs">
+          <Link
+            href="/analyze"
+            className="rounded-md border border-[#d4a44b]/40 bg-[#d4a44b]/12 px-3 py-1.5 text-[#f5e6c8] hover:bg-[#d4a44b]/20"
+          >
+            Analyze
+          </Link>
+          <Link
+            href="/profile"
+            className="rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-zinc-200 hover:bg-zinc-800"
+          >
+            Accounts
+          </Link>
+        </div>
+      </section>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {CARDS.map((c) => {
-          const Icon = c.icon;
-          return (
-            <Link
-              key={c.href}
-              href={c.href}
-              className="group rounded-lg border border-zinc-800 bg-zinc-900/50 p-5 flex items-center justify-between text-sm font-medium text-zinc-200 hover:bg-zinc-800/70 hover:border-zinc-700 transition-colors"
-            >
-              <span className="flex items-center gap-3">
-                <Icon className="h-4 w-4 text-zinc-400" />
-                <span>{c.title}</span>
-              </span>
-              <ArrowRight className="h-3.5 w-3.5 text-zinc-600 group-hover:text-zinc-300 transition-colors" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section className="lg:col-span-8 rounded-lg border border-zinc-800 bg-zinc-900/50 overflow-hidden">
+          <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-[#f5f1e8]">Recent Games</h2>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/profile"
+                className="rounded-md border border-zinc-800 px-2.5 py-1 text-xs text-zinc-300 hover:bg-zinc-800"
+              >
+                Manage
+              </Link>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void loadGames(handles.cc)}
+                disabled={syncing}
+                className="h-7 px-2.5 text-xs gap-1.5"
+              >
+                <RefreshCw className={`h-3 w-3 text-[#d4a44b] ${syncing ? "animate-spin" : ""}`} />
+                <span>Sync</span>
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-12 px-4 py-2 text-[11px] font-mono uppercase tracking-wider text-zinc-500 border-b border-zinc-800/70">
+            <span className="col-span-2">Result</span>
+            <span className="col-span-5">Match</span>
+            <span className="col-span-2">Source</span>
+            <span className="col-span-3 text-right">Accuracy</span>
+          </div>
+
+          {games.length === 0 ? (
+            <div className="px-4 py-8 text-center text-xs text-zinc-400 space-y-3">
+              <div>No games loaded yet. Link a handle or paste a PGN to review.</div>
+              <Link
+                href="/analyze"
+                className="inline-flex rounded-md border border-[#d4a44b]/45 bg-[#d4a44b]/15 px-3 py-1.5 text-xs font-medium text-[#f5e6c8] hover:bg-[#d4a44b]/25"
+              >
+                Import PGN
+              </Link>
+            </div>
+          ) : (
+            <div className="divide-y divide-zinc-800/80 text-xs font-mono">
+              {games.map((g) => {
+                const href = g.pgn
+                  ? `/analyze?pgn=${encodeURIComponent(g.pgn)}`
+                  : `/analyze?gameId=${encodeURIComponent(g.id)}`;
+                return (
+                  <Link
+                    key={g.id}
+                    href={href}
+                    className="grid grid-cols-12 items-center px-4 py-3 hover:bg-zinc-800/50 transition-colors"
+                  >
+                    <span className={`col-span-2 font-semibold ${resultTone(g.result)}`}>
+                      {g.result}
+                    </span>
+                    <span className="col-span-5 truncate text-zinc-100 pr-2">
+                      {g.white} vs {g.black}
+                    </span>
+                    <span className="col-span-2 text-zinc-400 truncate">{g.platform}</span>
+                    <span className="col-span-3 flex items-center justify-end gap-1 text-[#e0b35a]">
+                      <span>
+                        {g.analysis ? `${Math.round(g.analysis.whiteAccuracy)}%` : "Review"}
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 text-zinc-500" />
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="px-4 py-2.5 border-t border-zinc-800 flex justify-between items-center text-xs">
+            <Link href="/games" className="text-zinc-400 hover:text-[#e0b35a]">
+              All saved games
             </Link>
-          );
-        })}
-      </div>
+            <Link href="/openings" className="text-zinc-400 hover:text-[#81b64c]">
+              Opening explorer
+            </Link>
+          </div>
+        </section>
 
-      <div className="flex justify-end">
-        <Link
-          href="/settings"
-          className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200"
-        >
-          <Settings className="h-3.5 w-3.5" />
-          <span>Settings</span>
-        </Link>
+        <aside className="lg:col-span-4 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-4">
+          <div className="space-y-0.5">
+            <div className="text-xs font-mono uppercase tracking-wider text-[#d4a44b]">Play</div>
+            <div className="text-sm font-semibold text-[#f5f1e8]">Start a game</div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5 text-xs font-mono">
+            {QUICK_TCS.map((tc) => (
+              <button
+                key={tc.id}
+                type="button"
+                onClick={() => setSelectedTc(tc.id)}
+                className={`rounded-md py-2 border transition-colors ${
+                  selectedTc === tc.id
+                    ? "bg-[#81b64c]/20 text-[#b7df8b] border-[#81b64c]/60 font-semibold"
+                    : "border-zinc-800 bg-zinc-950 text-zinc-300 hover:bg-zinc-800"
+                }`}
+              >
+                {tc.label}
+              </button>
+            ))}
+          </div>
+
+          <Link
+            href="/play"
+            className="block w-full rounded-md bg-[#d4a44b] py-2 text-center text-xs font-semibold text-zinc-950 hover:bg-[#e0b35a] transition-colors"
+          >
+            Start game
+          </Link>
+
+          <div className="pt-2 border-t border-zinc-800 grid grid-cols-2 gap-2 text-xs">
+            <Link
+              href="/puzzles"
+              className="rounded-md border border-[#d4a44b]/25 bg-zinc-950 p-3 hover:border-[#d4a44b]/50 space-y-0.5"
+            >
+              <div className="font-medium text-[#e0b35a]">Puzzles</div>
+              <div className="text-[11px] font-mono text-zinc-400">
+                {PUZZLE_BANK.length} levels
+              </div>
+            </Link>
+            <Link
+              href="/learn"
+              className="rounded-md border border-[#6b9fd4]/25 bg-zinc-950 p-3 hover:border-[#6b9fd4]/50 space-y-0.5"
+            >
+              <div className="font-medium text-[#6b9fd4]">Learn</div>
+              <div className="text-[11px] font-mono text-zinc-400">Interactive</div>
+            </Link>
+          </div>
+        </aside>
       </div>
     </div>
   );

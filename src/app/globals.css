@@ -1,11 +1,149 @@
 @import "tailwindcss";
 
+:root {
+  --rk-bg: #160f0d;
+  --rk-sidebar: #1b120f;
+  --rk-surface: #221714;
+  --rk-surface-hover: #2c1e1a;
+  --rk-border: #3a2620;
+  --rk-maple: #f3e3c9;
+  --rk-maple-muted: #c2ae92;
+  --rk-maple-accent: #e5c99f;
+  --rk-rosewood: #6e3528;
+  --rk-rosewood-hi: #8a4434;
+}
+
 @layer base {
   html,
   body {
-    background-color: #09090b;
-    color: #f4f4f5;
+    background-color: var(--rk-bg);
+    color: var(--rk-maple);
     font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
+
+  a,
+  button,
+  input,
+  textarea,
+  select {
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms ease;
+  }
+
+  button:active:not(:disabled),
+  a:active {
+    transform: scale(0.98);
+  }
+}
+
+.rk-wordmark {
+  font-family: "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+}
+
+@keyframes rkFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rkFlyoutIn {
+  from {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes rkBadgePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+main > * {
+  animation: rkFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rk-flyout {
+  animation: rkFlyoutIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rk-move-badge {
+  animation: rkBadgePop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main > *,
+  .rk-flyout,
+  .rk-move-badge {
+    animation: none !important;
+  }
+}
+
+.bg-zinc-950 {
+  background-color: var(--rk-bg) !important;
+}
+
+aside.bg-zinc-950 {
+  background-color: var(--rk-sidebar) !important;
+  border-right-color: var(--rk-border) !important;
+}
+
+.bg-zinc-900\/50,
+.bg-zinc-900\/70 {
+  background-color: var(--rk-surface) !important;
+  border-color: var(--rk-border) !important;
+}
+
+.bg-zinc-900 {
+  background-color: var(--rk-surface-hover) !important;
+}
+
+.border-zinc-800,
+.border-zinc-800\/80,
+.border-zinc-700 {
+  border-color: var(--rk-border) !important;
+}
+
+button.bg-zinc-200,
+a.bg-zinc-100,
+button.bg-zinc-100 {
+  background-color: var(--rk-maple-accent) !important;
+  color: #1b110e !important;
+  border-color: var(--rk-maple) !important;
+}
+
+button.bg-zinc-200:hover,
+a.bg-zinc-100:hover,
+button.bg-zinc-100:hover {
+  background-color: var(--rk-maple) !important;
+}
+
+h1,
+h2 {
+  color: var(--rk-maple);
 }

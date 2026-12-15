@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { playChessSound } from "@/lib/sound/sfx";
 import { Chess, type Square } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import { AnimatePresence, motion } from "framer-motion";
@@ -15,6 +16,32 @@ import {
 type Arrow = { startSquare: string; endSquare: string; color: string };
 type PromotionPiece = "q" | "r" | "b" | "n";
 
+export interface MoveBadge {
+  square: string;
+  label: string;
+}
+
+const BADGE_STYLE: Record<string, { glyph: string; bg: string; fg: string }> = {
+  Brilliant: { glyph: "!!", bg: "#1bada6", fg: "#ffffff" },
+  Great: { glyph: "!", bg: "#5c8bb0", fg: "#ffffff" },
+  Best: { glyph: "★", bg: "#81b64c", fg: "#ffffff" },
+  Excellent: { glyph: "✓", bg: "#96bc4b", fg: "#181410" },
+  Good: { glyph: "○", bg: "#95af8a", fg: "#181410" },
+  Book: { glyph: "B", bg: "#a88865", fg: "#ffffff" },
+  Inaccuracy: { glyph: "?!", bg: "#f0c15c", fg: "#1b140d" },
+  Mistake: { glyph: "?", bg: "#e58f2a", fg: "#ffffff" },
+  Blunder: { glyph: "??", bg: "#ca3431", fg: "#ffffff" },
+};
+
+function badgeCoords(square: string, orientation: "white" | "black") {
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]) - 1;
+  if (file < 0 || file > 7 || rank < 0 || rank > 7) return null;
+  const col = orientation === "white" ? file : 7 - file;
+  const row = orientation === "white" ? 7 - rank : rank;
+  return { leftPct: (col + 1) * 12.5, topPct: row * 12.5 };
+}
+
 export function RooklynBoard({
   fen,
   onMove,
@@ -24,6 +51,7 @@ export function RooklynBoard({
   interactive = true,
   allowedTurn,
   timeoutWinner,
+  moveBadge,
 }: {
   fen: string;
   onMove?: (from: Square, to: Square, promotion?: PromotionPiece) => boolean;
@@ -33,17 +61,21 @@ export function RooklynBoard({
   interactive?: boolean;
   allowedTurn?: "w" | "b";
   timeoutWinner?: "w" | "b" | null;
+  moveBadge?: MoveBadge | null;
 }) {
   const [selected, setSelected] = useState<Square | null>(null);
   const [pendingPromo, setPendingPromo] = useState<{ from: Square; to: Square } | null>(null);
   const [themeKey, setThemeKey] = useState<BoardThemeKey>(DEFAULT_PREFS.theme);
   const [autoQueen, setAutoQueen] = useState<boolean>(DEFAULT_PREFS.autoQueen);
+  const [soundOn, setSoundOn] = useState<boolean>(DEFAULT_PREFS.sound);
+  const prevBoardRef = useRef<{ placement: string; count: number } | null>(null);
 
   useEffect(() => {
     const sync = () => {
       const p = readPrefs();
       setThemeKey(p.theme);
       setAutoQueen(p.autoQueen);
+      setSoundOn(p.sound);
     };
     sync();
     window.addEventListener(PREFS_EVENT, sync);
@@ -57,6 +89,23 @@ export function RooklynBoard({
   const theme = BOARD_THEMES[themeKey];
   const chess = useMemo(() => new Chess(fen), [fen]);
 
+  useEffect(() => {
+    const placement = fen.split(" ")[0] ?? "";
+    const count = (placement.match(/[pnbrqkPNBRQK]/g) ?? []).length;
+    const prev = prevBoardRef.current;
+    prevBoardRef.current = { placement, count };
+    if (!prev || prev.placement === placement || !soundOn) return;
+    if (chess.isGameOver() || timeoutWinner) {
+      playChessSound("end");
+    } else if (chess.inCheck()) {
+      playChessSound("check");
+    } else if (count < prev.count) {
+      playChessSound("capture");
+    } else {
+      playChessSound("move");
+    }
+  }, [chess, fen, soundOn, timeoutWinner]);
+
   const outcome = useMemo(() => {
     if (timeoutWinner) {
       return {
@@ -64,6 +113,7 @@ export function RooklynBoard({
         label: timeoutWinner === "w" ? "1-0" : "0-1",
         sub: "Time",
         winner: timeoutWinner,
+  moveBadge,
       };
     }
     if (chess.isCheckmate()) {
@@ -179,6 +229,7 @@ export function RooklynBoard({
       animate={outcome?.kind === "checkmate" ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
       transition={{ duration: 0.45 }}
     >
+      <div className="relative w-full">
       <Chessboard
         options={{
           position: fen,
@@ -214,6 +265,28 @@ export function RooklynBoard({
           },
         }}
       />
+      {moveBadge &&
+        (() => {
+          const pos = badgeCoords(moveBadge.square, orientation);
+          const meta = BADGE_STYLE[moveBadge.label] ?? BADGE_STYLE.Good;
+          if (!pos) return null;
+          return (
+            <span
+              key={`${moveBadge.square}-${moveBadge.label}`}
+              title={moveBadge.label}
+              className="rk-move-badge pointer-events-none absolute z-20 flex h-6 w-6 -translate-x-[72%] -translate-y-[18%] items-center justify-center rounded-full text-[11px] font-extrabold shadow-md ring-2 ring-[#160f0d]"
+              style={{
+                left: `${pos.leftPct}%`,
+                top: `${pos.topPct}%`,
+                backgroundColor: meta.bg,
+                color: meta.fg,
+              }}
+            >
+              {meta.glyph}
+            </span>
+          );
+        })()}
+    </div>
 
       <AnimatePresence>
         {outcome && (

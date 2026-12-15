@@ -32,13 +32,13 @@ const MODE_CONFIG: Record<AnalysisMode, { depth: number; multiPv: number; label:
 const CLASSES = [
   { key: "BRILLIANT", label: "Brilliant", symbol: "!!", color: "text-cyan-400" },
   { key: "GREAT", label: "Great", symbol: "!", color: "text-sky-400" },
-  { key: "BEST", label: "Best", symbol: "â˜…", color: "text-emerald-400" },
-  { key: "EXCELLENT", label: "Excellent", symbol: "âœ“", color: "text-emerald-300" },
-  { key: "GOOD", label: "Good", symbol: "Â·", color: "text-lime-300" },
+  { key: "BEST", label: "Best", symbol: "ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦", color: "text-emerald-400" },
+  { key: "EXCELLENT", label: "Excellent", symbol: "ÃƒÂ¢Ã…â€œÃ¢â‚¬Å“", color: "text-emerald-300" },
+  { key: "GOOD", label: "Good", symbol: "Ãƒâ€šÃ‚Â·", color: "text-lime-300" },
   { key: "BOOK", label: "Book", symbol: "B", color: "text-amber-300" },
   { key: "INACCURACY", label: "Inaccuracy", symbol: "?!", color: "text-yellow-400" },
   { key: "MISTAKE", label: "Mistake", symbol: "?", color: "text-orange-400" },
-  { key: "MISS", label: "Miss", symbol: "Ã—", color: "text-rose-400" },
+  { key: "MISS", label: "Miss", symbol: "ÃƒÆ’Ã¢â‚¬â€", color: "text-rose-400" },
   { key: "BLUNDER", label: "Blunder", symbol: "??", color: "text-red-500" },
 ] as const;
 
@@ -83,7 +83,15 @@ export default function AnalyzePage() {
   const [fenInput, setFenInput] = useState("");
   const [ccUser, setCcUser] = useState("");
   const [liUser, setLiUser] = useState("");
-  const [saveUserId, setSaveUserId] = useState("");
+  const [saveUserId, setSaveUserId] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      const raw = window.localStorage.getItem("rooklyn:handles");
+      return raw ? (JSON.parse(raw) as { userId?: string }).userId ?? "" : "";
+    } catch {
+      return "";
+    }
+  });
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [fetching, setFetching] = useState(false);
   const [importedList, setImportedList] = useState<ImportedSummary[]>([]);
@@ -107,6 +115,45 @@ export default function AnalyzePage() {
   const latestTop = useRef<EngineLine | null>(null);
   const latestSecond = useRef<EngineLine | null>(null);
   const cancelReview = useRef(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("rooklyn:handles");
+      if (raw) {
+        const parsed = JSON.parse(raw) as { cc?: string; li?: string; userId?: string };
+        if (parsed.cc) setCcUser((prev) => prev || parsed.cc || "");
+        if (parsed.li) setLiUser((prev) => prev || parsed.li || "");
+        if (parsed.userId) setSaveUserId((prev) => prev || parsed.userId || "");
+      }
+    } catch {
+      // ignore
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const pgnParam = params.get("pgn");
+    const gameId = params.get("gameId");
+    if (pgnParam) {
+      loadAndAutoReview(pgnParam);
+      return;
+    }
+    if (gameId) {
+      fetch(`/api/games/${encodeURIComponent(gameId)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          const g = d?.game;
+          if (!g?.pgn) return;
+          loadAndAutoReview(g.pgn, {
+            platform: g.platform,
+            white: g.white,
+            black: g.black,
+            result: g.result,
+            pgn: g.pgn,
+          });
+        })
+        .catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const currentFen = useMemo(() => {
     if (ply === 0) return new Chess(baseFen).fen();
@@ -465,6 +512,7 @@ export default function AnalyzePage() {
           <RooklynBoard
             fen={currentFen}
             lastMove={lastMove}
+          moveBadge={ply > 0 && reviewed[ply] && lastMove ? { square: lastMove.to, label: reviewed[ply].label } : null}
             arrows={arrows}
             onMove={handleExploreMove}
           />
@@ -545,7 +593,7 @@ export default function AnalyzePage() {
           {reviewProgress && (
             <p className="text-xs font-mono text-zinc-300">
               {reviewProgress.done}/{reviewProgress.total}
-              {whiteAcc !== null && blackAcc !== null ? ` Â· W ${whiteAcc}% Â· B ${blackAcc}%` : ""}
+              {whiteAcc !== null && blackAcc !== null ? ` Ãƒâ€šÃ‚Â· W ${whiteAcc}% Ãƒâ€šÃ‚Â· B ${blackAcc}%` : ""}
             </p>
           )}
 
@@ -575,12 +623,12 @@ export default function AnalyzePage() {
           {activeReview && (
             <div className="rounded border border-zinc-800 bg-zinc-950 p-2.5 text-xs font-mono space-y-1">
               <div>
-                <span className="text-white font-semibold">{activeReview.san}</span> Â·{" "}
+                <span className="text-white font-semibold">{activeReview.san}</span> Ãƒâ€šÃ‚Â·{" "}
                 <span className={CLASS_META[activeReview.classification]?.color ?? "text-zinc-300"}>
                   {CLASS_META[activeReview.classification]?.label ?? activeReview.classification}
                 </span>
               </div>
-              <div className="text-zinc-400">Best: {activeReview.bestUci || "â€”"}</div>
+              <div className="text-zinc-400">Best: {activeReview.bestUci || "ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â"}</div>
             </div>
           )}
 
@@ -589,7 +637,7 @@ export default function AnalyzePage() {
               <div className="text-zinc-500">Cloud</div>
               {cloudPvs.map((pv, i) => (
                 <div key={i} className="truncate text-zinc-300">
-                  {pv.mate !== undefined ? `M${pv.mate}` : `${((pv.cp ?? 0) / 100).toFixed(2)}`} Â· {pv.moves}
+                  {pv.mate !== undefined ? `M${pv.mate}` : `${((pv.cp ?? 0) / 100).toFixed(2)}`} Ãƒâ€šÃ‚Â· {pv.moves}
                 </div>
               ))}
             </div>

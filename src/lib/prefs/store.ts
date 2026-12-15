@@ -5,6 +5,7 @@ export interface RooklynPrefs {
   depth: number;
   multiPv: number;
   autoQueen: boolean;
+  sound: boolean;
   sidebarCollapsed: boolean;
 }
 
@@ -13,16 +14,17 @@ export const BOARD_THEMES: Record<
   { label: string; light: string; dark: string }
 > = {
   green: { label: "Green", light: "#eeeed2", dark: "#769656" },
-  wood: { label: "Wood", light: "#f0d9b5", dark: "#b58863" },
+  wood: { label: "Sheesham", light: "#f0dcc0", dark: "#7a3b2e" },
   slate: { label: "Slate", light: "#dee3e6", dark: "#8ca2ad" },
   midnight: { label: "Midnight", light: "#c9d1d9", dark: "#48556a" },
 };
 
 export const DEFAULT_PREFS: RooklynPrefs = {
-  theme: "green",
+  theme: "wood",
   depth: 14,
   multiPv: 3,
   autoQueen: true,
+  sound: true,
   sidebarCollapsed: false,
 };
 
@@ -43,6 +45,7 @@ export function readPrefs(): RooklynPrefs {
       multiPv: typeof parsed.multiPv === "number" ? parsed.multiPv : DEFAULT_PREFS.multiPv,
       autoQueen:
         typeof parsed.autoQueen === "boolean" ? parsed.autoQueen : DEFAULT_PREFS.autoQueen,
+      sound: typeof parsed.sound === "boolean" ? parsed.sound : DEFAULT_PREFS.sound,
       sidebarCollapsed:
         typeof parsed.sidebarCollapsed === "boolean"
           ? parsed.sidebarCollapsed

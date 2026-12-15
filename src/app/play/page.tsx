@@ -49,6 +49,7 @@ export default function PlayPage() {
 
   const [roomCode, setRoomCode] = useState("rooklyn-1");
   const [onlineState, setOnlineState] = useState<OnlineState>("idle");
+  const [drawIncoming, setDrawIncoming] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
 
   const workerRef = useRef<Worker | null>(null);
@@ -214,6 +215,7 @@ export default function PlayPage() {
             type?: string;
             color?: "w" | "b";
             uci?: string;
+            result?: string;
           };
           if (msg.type === "joined" || msg.type === "start") {
             setOnlineState("connected");
@@ -223,7 +225,18 @@ export default function PlayPage() {
             }
           } else if (msg.type === "move" && msg.uci) {
             setOnlineState("connected");
+            setDrawIncoming(false);
             applyUciMove(msg.uci, true);
+          } else if (msg.type === "resign") {
+            setGameResult(msg.result ?? "Resign");
+          } else if (msg.type === "draw-offer") {
+            setDrawIncoming(true);
+          } else if (msg.type === "draw-accept") {
+            setDrawIncoming(false);
+            setGameResult("1/2-1/2 Â· Draw");
+          } else if (msg.type === "rematch") {
+            setDrawIncoming(false);
+            startNewGame(undefined, undefined, "online");
           }
         } catch {
           // ignore malformed frames
@@ -260,6 +273,14 @@ export default function PlayPage() {
     setTimeoutWinner(null);
   }
 
+  function buildPlayPgn(): string {
+    const c = new Chess();
+    for (const h of history) {
+      c.move(h.san);
+    }
+    return c.pgn();
+  }
+
   const allowedTurn =
     mode === "local" ? undefined : playerColor;
 
@@ -290,7 +311,7 @@ export default function PlayPage() {
         <div className="w-full max-w-[440px] flex items-center justify-between px-1 text-xs font-mono">
           <span className="text-zinc-300 truncate">
             {topLabel}
-            {botThinking ? " · ..." : ""}
+            {botThinking ? " Ã‚Â· ..." : ""}
           </span>
           {isTimed && (
             <span className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-zinc-100">
@@ -338,7 +359,7 @@ export default function PlayPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setGameResult("1/2-1/2 · Draw")}
+            onClick={() => setGameResult("1/2-1/2 Ã‚Â· Draw")}
             disabled={isOver || history.length === 0}
           >
             Draw
@@ -346,15 +367,47 @@ export default function PlayPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setGameResult(turn === "w" ? "0-1 · Resign" : "1-0 · Resign")}
+            onClick={() => setGameResult(turn === "w" ? "0-1 Ã‚Â· Resign" : "1-0 Ã‚Â· Resign")}
             disabled={isOver || history.length === 0}
           >
             Resign
           </Button>
         </div>
 
+        {drawIncoming && !isOver && (
+          <div className="flex items-center gap-2 text-xs font-mono text-zinc-200">
+            <span>Draw offered</span>
+            <Button
+              size="sm"
+              onClick={() => {
+                setDrawIncoming(false);
+                setGameResult("1/2-1/2 Â· Draw");
+                wsRef.current?.send(JSON.stringify({ type: "draw-accept", room: roomCode.trim() }));
+              }}
+            >
+              Accept
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setDrawIncoming(false)}>
+              Decline
+            </Button>
+          </div>
+        )}
         {gameResult && (
-          <div className="text-xs font-mono text-zinc-300">{gameResult}</div>
+          <div className="flex items-center gap-2 text-xs font-mono text-zinc-300">
+            <span>{gameResult}</span>
+            {mode === "online" && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  wsRef.current?.send(JSON.stringify({ type: "rematch", room: roomCode.trim() }));
+                  startNewGame(undefined, undefined, "online");
+                }}
+              >
+                Rematch
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
@@ -459,7 +512,7 @@ export default function PlayPage() {
               <div className="flex items-center justify-between text-xs">
                 <span className="text-zinc-400">Bot</span>
                 <span className="font-mono text-zinc-300">
-                  {selectedBot.name} · {selectedBot.rating}
+                  {selectedBot.name} Ã‚Â· {selectedBot.rating}
                 </span>
               </div>
               <div className="max-h-56 overflow-y-auto divide-y divide-zinc-800 rounded border border-zinc-800 bg-zinc-950 text-xs">
@@ -476,7 +529,7 @@ export default function PlayPage() {
                     >
                       <span className="truncate">
                         {bot.name}{" "}
-                        <span className="text-zinc-400 font-normal">· {bot.tier}</span>
+                        <span className="text-zinc-400 font-normal">Ã‚Â· {bot.tier}</span>
                       </span>
                       <span className="font-mono text-zinc-300 shrink-0 ml-2">
                         {bot.rating}
