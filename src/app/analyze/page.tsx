@@ -512,7 +512,7 @@ export default function AnalyzePage() {
           <RooklynBoard
             fen={currentFen}
             lastMove={lastMove}
-          moveBadge={ply > 0 && reviewed[ply] && lastMove ? { square: lastMove.to, label: reviewed[ply].label } : null}
+          moveBadge={ply > 0 && reviewed[ply] && lastMove ? { square: lastMove.to, label: String((reviewed[ply] as unknown as Record<string, unknown>).classification ?? (reviewed[ply] as unknown as Record<string, unknown>).label ?? (reviewed[ply] as unknown as Record<string, unknown>).grade ?? (reviewed[ply] as unknown as Record<string, unknown>).tag ?? "Good") } : null}
             arrows={arrows}
             onMove={handleExploreMove}
           />
