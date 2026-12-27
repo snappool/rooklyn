@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { EvalBar } from "@/components/analyze/EvalBar";
 import { RooklynBoard } from "@/components/board/RooklynBoard";
+import { EvalGraph } from "@/components/analyze/EvalGraph";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -32,13 +33,13 @@ const MODE_CONFIG: Record<AnalysisMode, { depth: number; multiPv: number; label:
 const CLASSES = [
   { key: "BRILLIANT", label: "Brilliant", symbol: "!!", color: "text-cyan-400" },
   { key: "GREAT", label: "Great", symbol: "!", color: "text-sky-400" },
-  { key: "BEST", label: "Best", symbol: "ÃƒÂ¢Ã‹Å“Ã¢â‚¬Â¦", color: "text-emerald-400" },
-  { key: "EXCELLENT", label: "Excellent", symbol: "ÃƒÂ¢Ã…â€œÃ¢â‚¬Å“", color: "text-emerald-300" },
-  { key: "GOOD", label: "Good", symbol: "Ãƒâ€šÃ‚Â·", color: "text-lime-300" },
+  { key: "BEST", label: "Best", symbol: "\u2605", color: "text-emerald-400" },
+  { key: "EXCELLENT", label: "Excellent", symbol: "\u2713", color: "text-emerald-300" },
+  { key: "GOOD", label: "Good", symbol: "\u00B7", color: "text-lime-300" },
   { key: "BOOK", label: "Book", symbol: "B", color: "text-amber-300" },
   { key: "INACCURACY", label: "Inaccuracy", symbol: "?!", color: "text-yellow-400" },
   { key: "MISTAKE", label: "Mistake", symbol: "?", color: "text-orange-400" },
-  { key: "MISS", label: "Miss", symbol: "ÃƒÆ’Ã¢â‚¬â€", color: "text-rose-400" },
+  { key: "MISS", label: "Miss", symbol: "\u2715", color: "text-rose-400" },
   { key: "BLUNDER", label: "Blunder", symbol: "??", color: "text-red-500" },
 ] as const;
 
@@ -550,6 +551,19 @@ export default function AnalyzePage() {
           </div>
         )}
 
+                {Object.keys(reviewed).length > 1 && (
+          <EvalGraph
+            points={moves.map((_, idx) => {
+              const p = idx + 1;
+              const r = reviewed[p] as unknown as Record<string, unknown> | undefined;
+              const cp = Number(r?.evalAfter ?? r?.evalCp ?? r?.score ?? 0);
+              const label = String(r?.classification ?? r?.label ?? r?.grade ?? r?.tag ?? "");
+              return { ply: p, evalCp: Number.isFinite(cp) ? cp : 0, label };
+            })}
+            activePly={ply}
+            onSelectPly={(p) => setPly(p)}
+          />
+        )}
         {moves.length > 0 && (
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 max-h-44 overflow-y-auto flex flex-wrap gap-1.5 text-xs font-mono">
             {moves.map((m, idx) => {

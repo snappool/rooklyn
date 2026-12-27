@@ -123,18 +123,6 @@ export default function HomePage() {
           <span className="rk-wordmark text-2xl tracking-[0.18em] text-[#f3e3c9]">ROOK<span className="text-[#e5c99f]">LYN</span></span>
         </h1>
         <div className="flex items-center gap-2 text-xs font-mono">
-          <Link
-            href="/puzzles"
-            className="rounded-md border border-[#d4a44b]/35 bg-[#d4a44b]/10 px-2.5 py-1 text-[#e0b35a] hover:bg-[#d4a44b]/15"
-          >
-            Puzzles {puzzlesSolved}/{PUZZLE_BANK.length}
-          </Link>
-          <Link
-            href="/learn"
-            className="rounded-md border border-[#6b9fd4]/35 bg-[#6b9fd4]/10 px-2.5 py-1 text-[#6b9fd4] hover:bg-[#6b9fd4]/15"
-          >
-            Lessons {lessonsDone}/4
-          </Link>
         </div>
       </div>
 
@@ -285,22 +273,6 @@ export default function HomePage() {
           </Link>
 
           <div className="pt-2 border-t border-zinc-800 grid grid-cols-2 gap-2 text-xs">
-            <Link
-              href="/puzzles"
-              className="rounded-md border border-[#d4a44b]/25 bg-zinc-950 p-3 hover:border-[#d4a44b]/50 space-y-0.5"
-            >
-              <div className="font-medium text-[#e0b35a]">Puzzles</div>
-              <div className="text-[11px] font-mono text-zinc-400">
-                {PUZZLE_BANK.length} levels
-              </div>
-            </Link>
-            <Link
-              href="/learn"
-              className="rounded-md border border-[#6b9fd4]/25 bg-zinc-950 p-3 hover:border-[#6b9fd4]/50 space-y-0.5"
-            >
-              <div className="font-medium text-[#6b9fd4]">Learn</div>
-              <div className="text-[11px] font-mono text-zinc-400">Interactive</div>
-            </Link>
           </div>
         </aside>
       </div>

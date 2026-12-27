@@ -1,35 +1,68 @@
-export type BoardThemeKey = "green" | "wood" | "slate" | "midnight";
+export type BoardThemeKey =
+  | "classic"
+  | "bw"
+  | "sheesham"
+  | "rosewood"
+  | "green"
+  | "walnut"
+  | "slate"
+  | "midnight"
+  | "coral"
+  | "ice"
+  | "sand"
+  | "forest"
+  | "plum"
+  | "charcoal"
+  | "custom";
+
+export interface BoardTheme {
+  label: string;
+  light: string;
+  dark: string;
+}
+
+export const BOARD_THEMES: Record<BoardThemeKey, BoardTheme> = {
+  classic:  { label: "Classic",  light: "#f0f0f0", dark: "#262626" },
+  bw:       { label: "Classic B&W", light: "#f2f2f2", dark: "#262626" },
+  sheesham: { label: "Sheesham", light: "#f0d9b5", dark: "#7b4335" },
+  rosewood: { label: "Rosewood", light: "#e5c99f", dark: "#5c2b24" },
+  green:    { label: "Green",    light: "#eeeed2", dark: "#769656" },
+  walnut:   { label: "Walnut",   light: "#d9b99b", dark: "#6f4e37" },
+  slate:    { label: "Slate",    light: "#dee3e6", dark: "#63727d" },
+  midnight: { label: "Midnight", light: "#9eb3c2", dark: "#21295c" },
+  coral:    { label: "Coral",    light: "#f5e1d8", dark: "#b55d4c" },
+  ice:      { label: "Ice",      light: "#e6f2ff", dark: "#4a78a8" },
+  sand:     { label: "Sand",     light: "#f5ebd6", dark: "#a68a64" },
+  forest:   { label: "Forest",   light: "#e0e7d7", dark: "#3b5e3c" },
+  plum:     { label: "Plum",     light: "#eadce8", dark: "#5e3c58" },
+  charcoal: { label: "Charcoal", light: "#b8b8b8", dark: "#3a3a3a" },
+  custom:   { label: "Custom",   light: "#f0d9b5", dark: "#7b4335" },
+};
 
 export interface RooklynPrefs {
   theme: BoardThemeKey;
+  customLight: string;
+  customDark: string;
+  sound: boolean;
+  autoQueen: boolean;
   depth: number;
   multiPv: number;
-  autoQueen: boolean;
-  sound: boolean;
   sidebarCollapsed: boolean;
 }
 
-export const BOARD_THEMES: Record<
-  BoardThemeKey,
-  { label: string; light: string; dark: string }
-> = {
-  green: { label: "Green", light: "#eeeed2", dark: "#769656" },
-  wood: { label: "Sheesham", light: "#f0dcc0", dark: "#7a3b2e" },
-  slate: { label: "Slate", light: "#dee3e6", dark: "#8ca2ad" },
-  midnight: { label: "Midnight", light: "#c9d1d9", dark: "#48556a" },
-};
-
 export const DEFAULT_PREFS: RooklynPrefs = {
-  theme: "wood",
-  depth: 14,
-  multiPv: 3,
-  autoQueen: true,
+  theme: "bw",
+  customLight: "#f2f2f2",
+  customDark: "#262626",
   sound: true,
+  autoQueen: true,
+  depth: 16,
+  multiPv: 3,
   sidebarCollapsed: false,
 };
 
 export const PREFS_KEY = "rooklyn:prefs";
-export const PREFS_EVENT = "rooklyn:prefs-updated";
+export const PREFS_EVENT = "rooklyn:prefs";
 
 export function readPrefs(): RooklynPrefs {
   if (typeof window === "undefined") return DEFAULT_PREFS;
@@ -37,27 +70,31 @@ export function readPrefs(): RooklynPrefs {
     const raw = window.localStorage.getItem(PREFS_KEY);
     if (!raw) return DEFAULT_PREFS;
     const parsed = JSON.parse(raw) as Partial<RooklynPrefs>;
-    const theme: BoardThemeKey =
-      parsed.theme && parsed.theme in BOARD_THEMES ? parsed.theme : DEFAULT_PREFS.theme;
     return {
-      theme,
-      depth: typeof parsed.depth === "number" ? parsed.depth : DEFAULT_PREFS.depth,
-      multiPv: typeof parsed.multiPv === "number" ? parsed.multiPv : DEFAULT_PREFS.multiPv,
-      autoQueen:
-        typeof parsed.autoQueen === "boolean" ? parsed.autoQueen : DEFAULT_PREFS.autoQueen,
-      sound: typeof parsed.sound === "boolean" ? parsed.sound : DEFAULT_PREFS.sound,
-      sidebarCollapsed:
-        typeof parsed.sidebarCollapsed === "boolean"
-          ? parsed.sidebarCollapsed
-          : DEFAULT_PREFS.sidebarCollapsed,
+      ...DEFAULT_PREFS,
+      ...parsed,
+      theme: parsed.theme && parsed.theme in BOARD_THEMES ? parsed.theme : DEFAULT_PREFS.theme,
     };
   } catch {
     return DEFAULT_PREFS;
   }
 }
 
-export function writePrefs(next: RooklynPrefs) {
+export function writePrefs(next: RooklynPrefs): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(PREFS_KEY, JSON.stringify(next));
-  window.dispatchEvent(new Event(PREFS_EVENT));
+  try {
+    window.localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event(PREFS_EVENT));
+  } catch {}
+}
+
+export function getActiveBoardColors(prefs: RooklynPrefs): { light: string; dark: string } {
+  if (prefs.theme === "custom") {
+    return {
+      light: prefs.customLight || DEFAULT_PREFS.customLight,
+      dark: prefs.customDark || DEFAULT_PREFS.customDark,
+    };
+  }
+  const t = BOARD_THEMES[prefs.theme] ?? BOARD_THEMES.sheesham;
+  return { light: t.light, dark: t.dark };
 }

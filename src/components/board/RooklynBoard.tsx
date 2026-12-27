@@ -1,5 +1,7 @@
 "use client";
 
+import { buildCustomPieces } from "@/components/board/pieceSets";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { playChessSound } from "@/lib/sound/sfx";
 import { Chess, type Square } from "chess.js";
@@ -42,6 +44,28 @@ function badgeCoords(square: string, orientation: "white" | "black") {
   return { leftPct: (col + 1) * 12.5, topPct: row * 12.5 };
 }
 
+const PIECE_SET_FILTER: Record<string, string> = {
+  classic: "none",
+  neo: "contrast(1.18) saturate(0.85) drop-shadow(0 2px 2px rgba(0,0,0,0.45))",
+  staunton: "sepia(0.28) contrast(1.08) brightness(0.98) drop-shadow(0 1px 2px rgba(0,0,0,0.5))",
+  alpha: "brightness(1.06) contrast(1.22) saturate(0.65)",
+  wood: "sepia(0.55) saturate(1.25) contrast(1.05) brightness(0.93) drop-shadow(0 2px 2px rgba(0,0,0,0.55))",
+};
+
+function readPieceSet(): string {
+  if (typeof window === "undefined") return "classic";
+  try {
+    const raw = window.localStorage.getItem("rooklyn:settings-extra");
+    if (raw) {
+      const p = JSON.parse(raw) as { pieceSet?: string };
+      if (typeof p.pieceSet === "string" && p.pieceSet in PIECE_SET_FILTER) return p.pieceSet;
+    }
+  } catch {}
+  return "classic";
+}
+
+
+
 export function RooklynBoard({
   fen,
   onMove,
@@ -63,6 +87,17 @@ export function RooklynBoard({
   timeoutWinner?: "w" | "b" | null;
   moveBadge?: MoveBadge | null;
 }) {
+  const [pieceSet, setPieceSet] = useState("classic");
+  useEffect(() => {
+    const syncPieceSet = () => setPieceSet(readPieceSet());
+    syncPieceSet();
+    window.addEventListener("rooklyn:prefs", syncPieceSet);
+    window.addEventListener("storage", syncPieceSet);
+    return () => {
+      window.removeEventListener("rooklyn:prefs", syncPieceSet);
+      window.removeEventListener("storage", syncPieceSet);
+    };
+  }, []);
   const [selected, setSelected] = useState<Square | null>(null);
   const [pendingPromo, setPendingPromo] = useState<{ from: Square; to: Square } | null>(null);
   const [themeKey, setThemeKey] = useState<BoardThemeKey>(DEFAULT_PREFS.theme);
@@ -229,8 +264,9 @@ export function RooklynBoard({
       animate={outcome?.kind === "checkmate" ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
       transition={{ duration: 0.45 }}
     >
-      <div className="relative w-full">
+      <div className="relative w-full" data-piece-set={pieceSet}>
       <Chessboard
+        customPieces={useMemo(() => buildCustomPieces(pieceSet), [pieceSet])}
         options={{
           position: fen,
           boardOrientation: orientation,

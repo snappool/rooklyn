@@ -29,6 +29,14 @@ function formatClock(sec: number): string {
 
 export default function PlayPage() {
   const [mode, setMode] = useState<PlayMode>("bots");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const m = params.get("mode");
+    if (m === "bot" || m === "local" || m === "online") {
+      setMode(m);
+    }
+  }, []);
   const [selectedBot, setSelectedBot] = useState<BotProfile>(BOTS[4]);
   const [tc, setTc] = useState<TimeControl>(TIME_CONTROLS[6]); // 10+0 Rapid
   const [sideChoice, setSideChoice] = useState<SideChoice>("w");
@@ -233,7 +241,7 @@ export default function PlayPage() {
             setDrawIncoming(true);
           } else if (msg.type === "draw-accept") {
             setDrawIncoming(false);
-            setGameResult("1/2-1/2 Â· Draw");
+            setGameResult("1/2-1/2 · Draw");
           } else if (msg.type === "rematch") {
             setDrawIncoming(false);
             startNewGame(undefined, undefined, "online");
@@ -311,7 +319,7 @@ export default function PlayPage() {
         <div className="w-full max-w-[440px] flex items-center justify-between px-1 text-xs font-mono">
           <span className="text-zinc-300 truncate">
             {topLabel}
-            {botThinking ? " Ã‚Â· ..." : ""}
+            {botThinking ? " · ..." : ""}
           </span>
           {isTimed && (
             <span className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-zinc-100">
@@ -359,7 +367,7 @@ export default function PlayPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setGameResult("1/2-1/2 Ã‚Â· Draw")}
+            onClick={() => setGameResult("1/2-1/2 · Draw")}
             disabled={isOver || history.length === 0}
           >
             Draw
@@ -367,7 +375,7 @@ export default function PlayPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setGameResult(turn === "w" ? "0-1 Ã‚Â· Resign" : "1-0 Ã‚Â· Resign")}
+            onClick={() => setGameResult(turn === "w" ? "0-1 · Resign" : "1-0 · Resign")}
             disabled={isOver || history.length === 0}
           >
             Resign
@@ -381,7 +389,7 @@ export default function PlayPage() {
               size="sm"
               onClick={() => {
                 setDrawIncoming(false);
-                setGameResult("1/2-1/2 Â· Draw");
+                setGameResult("1/2-1/2 · Draw");
                 wsRef.current?.send(JSON.stringify({ type: "draw-accept", room: roomCode.trim() }));
               }}
             >
@@ -512,7 +520,7 @@ export default function PlayPage() {
               <div className="flex items-center justify-between text-xs">
                 <span className="text-zinc-400">Bot</span>
                 <span className="font-mono text-zinc-300">
-                  {selectedBot.name} Ã‚Â· {selectedBot.rating}
+                  {selectedBot.name} · {selectedBot.rating}
                 </span>
               </div>
               <div className="max-h-56 overflow-y-auto divide-y divide-zinc-800 rounded border border-zinc-800 bg-zinc-950 text-xs">
@@ -529,7 +537,7 @@ export default function PlayPage() {
                     >
                       <span className="truncate">
                         {bot.name}{" "}
-                        <span className="text-zinc-400 font-normal">Ã‚Â· {bot.tier}</span>
+                        <span className="text-zinc-400 font-normal">· {bot.tier}</span>
                       </span>
                       <span className="font-mono text-zinc-300 shrink-0 ml-2">
                         {bot.rating}
