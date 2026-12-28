@@ -23,7 +23,6 @@ export interface BoardTheme {
 
 export const BOARD_THEMES: Record<BoardThemeKey, BoardTheme> = {
   classic:  { label: "Classic",  light: "#f0f0f0", dark: "#262626" },
-  bw:       { label: "Classic B&W", light: "#f2f2f2", dark: "#262626" },
   sheesham: { label: "Sheesham", light: "#f0d9b5", dark: "#7b4335" },
   rosewood: { label: "Rosewood", light: "#e5c99f", dark: "#5c2b24" },
   green:    { label: "Green",    light: "#eeeed2", dark: "#769656" },

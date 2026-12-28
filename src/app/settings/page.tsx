@@ -242,7 +242,7 @@ export default function SettingsPage() {
   const previewColors =
     draftTheme === "custom"
       ? { light: draftLight, dark: draftDark }
-      : { light: BOARD_THEMES[draftTheme].light, dark: BOARD_THEMES[draftTheme].dark };
+      : { light: (BOARD_THEMES[draftTheme] ?? BOARD_THEMES[DEFAULT_PREFS.theme] ?? Object.values(BOARD_THEMES)[0] ?? { light: "#f0f0f0", dark: "#262626" }).light, dark: (BOARD_THEMES[draftTheme] ?? BOARD_THEMES[DEFAULT_PREFS.theme] ?? Object.values(BOARD_THEMES)[0] ?? { light: "#f0f0f0", dark: "#262626" }).dark };
 
   const activeMeta = PANES.find((p) => p.id === pane) ?? PANES[0];
   const rowCls =

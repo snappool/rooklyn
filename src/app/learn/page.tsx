@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { RooklynBoard } from "@/components/board/RooklynBoard";
+import { BoardFrame } from "@/components/board/BoardFrame";
 import { Button } from "@/components/ui/button";
 
 interface Lesson {
@@ -136,13 +137,19 @@ export default function LearnPage() {
 
   return (
     <div className="p-6 max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-      <RooklynBoard
+      <BoardFrame
+        white={{ name: "White" }}
+        black={{ name: "Black" }}
+        orientation={orientation}
+      >
+        <RooklynBoard
         fen={fen}
         orientation={orientation}
         lastMove={lastMove}
         arrows={guideArrow}
         onMove={handleMove}
       />
+      </BoardFrame>
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h1 className="text-lg font-semibold">Learn</h1>

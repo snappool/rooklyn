@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { EvalBar } from "@/components/analyze/EvalBar";
 import { RooklynBoard } from "@/components/board/RooklynBoard";
+import { BoardFrame } from "@/components/board/BoardFrame";
 import { EvalGraph } from "@/components/analyze/EvalGraph";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -508,18 +509,40 @@ export default function AnalyzePage() {
   return (
     <div className="p-4 lg:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6">
       <div className="xl:col-span-7 flex flex-col gap-4">
-        <div className="flex items-start gap-3 justify-center">
-          <EvalBar evalCp={evalCp} mateIn={mateIn} />
-          <RooklynBoard
+<div className="flex items-start gap-3 justify-center">
+          <BoardFrame
+            evalBar={<EvalBar evalCp={evalCp} mateIn={mateIn} />}
+            white={{ name: (typeof pgn === "string" && pgn.match(/\[White\s+"([^"]+)"\]/)?.[1]) || "White", rating: typeof pgn === "string" ? pgn.match(/\[WhiteElo\s+"([^"]+)"\]/)?.[1] : undefined }}
+            black={{ name: (typeof pgn === "string" && pgn.match(/\[Black\s+"([^"]+)"\]/)?.[1]) || "Black", rating: typeof pgn === "string" ? pgn.match(/\[BlackElo\s+"([^"]+)"\]/)?.[1] : undefined }}
+          >
+            <RooklynBoard
             fen={currentFen}
             lastMove={lastMove}
-          moveBadge={ply > 0 && reviewed[ply] && lastMove ? { square: lastMove.to, label: String((reviewed[ply] as unknown as Record<string, unknown>).classification ?? (reviewed[ply] as unknown as Record<string, unknown>).label ?? (reviewed[ply] as unknown as Record<string, unknown>).grade ?? (reviewed[ply] as unknown as Record<string, unknown>).tag ?? "Good") } : null}
+          moveBadge={(() => {
+            if (ply <= 0 || !reviewed[ply] || !lastMove) return null;
+            const r = reviewed[ply] as unknown as Record<string, unknown>;
+            const key = String(r.classification ?? r.label ?? r.grade ?? r.tag ?? "GOOD").toUpperCase();
+            const meta: Record<string, { symbol: string; color: string; label: string }> = {
+              BRILLIANT:  { symbol: "!!", color: "#1baca6", label: "Brilliant" },
+              GREAT:      { symbol: "!",  color: "#5c8bb0", label: "Great" },
+              BEST:       { symbol: "\u2605", color: "#81b64c", label: "Best" },
+              EXCELLENT:  { symbol: "\u2713", color: "#96bc4b", label: "Excellent" },
+              GOOD:       { symbol: "\u00B7", color: "#8c9c7d", label: "Good" },
+              BOOK:       { symbol: "B",  color: "#a88865", label: "Book" },
+              INACCURACY: { symbol: "?!", color: "#f7c631", label: "Inaccuracy" },
+              MISTAKE:    { symbol: "?",  color: "#e6912c", label: "Mistake" },
+              MISS:       { symbol: "\u2715", color: "#ca3431", label: "Miss" },
+              BLUNDER:    { symbol: "??", color: "#b33430", label: "Blunder" },
+            };
+            const m = meta[key] ?? meta.GOOD;
+            return { square: lastMove.to, symbol: m.symbol, color: m.color, label: m.label };
+          })()}
             arrows={arrows}
             onMove={handleExploreMove}
           />
+          </BoardFrame>
         </div>
-
-        <div className="flex flex-wrap items-center justify-center gap-2">
+<div className="flex flex-wrap items-center justify-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setPly(0)}>
             |&lt;
           </Button>
@@ -607,7 +630,7 @@ export default function AnalyzePage() {
           {reviewProgress && (
             <p className="text-xs font-mono text-zinc-300">
               {reviewProgress.done}/{reviewProgress.total}
-              {whiteAcc !== null && blackAcc !== null ? ` Ãƒâ€šÃ‚Â· W ${whiteAcc}% Ãƒâ€šÃ‚Â· B ${blackAcc}%` : ""}
+              {whiteAcc !== null && blackAcc !== null ? `  -  W ${whiteAcc}%  -  B ${blackAcc}%` : ""}
             </p>
           )}
 
@@ -637,7 +660,7 @@ export default function AnalyzePage() {
           {activeReview && (
             <div className="rounded border border-zinc-800 bg-zinc-950 p-2.5 text-xs font-mono space-y-1">
               <div>
-                <span className="text-white font-semibold">{activeReview.san}</span> Ãƒâ€šÃ‚Â·{" "}
+                <span className="text-white font-semibold">{activeReview.san}</span>  - {" "}
                 <span className={CLASS_META[activeReview.classification]?.color ?? "text-zinc-300"}>
                   {CLASS_META[activeReview.classification]?.label ?? activeReview.classification}
                 </span>
@@ -651,7 +674,7 @@ export default function AnalyzePage() {
               <div className="text-zinc-500">Cloud</div>
               {cloudPvs.map((pv, i) => (
                 <div key={i} className="truncate text-zinc-300">
-                  {pv.mate !== undefined ? `M${pv.mate}` : `${((pv.cp ?? 0) / 100).toFixed(2)}`} Ãƒâ€šÃ‚Â· {pv.moves}
+                  {pv.mate !== undefined ? `M${pv.mate}` : `${((pv.cp ?? 0) / 100).toFixed(2)}`}  -  {pv.moves}
                 </div>
               ))}
             </div>

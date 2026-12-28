@@ -1,4 +1,4 @@
-﻿import type { MoveClass } from "@prisma/client";
+import type { MoveClass } from "@prisma/client";
 
 export function classifyMove(params: {
   isBook: boolean;
@@ -9,7 +9,7 @@ export function classifyMove(params: {
   isSoundSacrifice: boolean;
 }): MoveClass {
   if (params.isBook) return "BOOK";
-  if (params.isEngineBest && params.isSoundSacrifice) return "BRILLIANT";
+  if (params.isEngineBest && params.isSoundSacrifice && params.evalLossCp <= 15) return "BRILLIANT";
   if (params.isEngineBest && params.isOnlyGoodMove) return "GREAT";
   if (params.isEngineBest || params.evalLossCp <= 10) return "BEST";
   if (params.evalLossCp <= 25) return "EXCELLENT";

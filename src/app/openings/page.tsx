@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { RooklynBoard } from "@/components/board/RooklynBoard";
+import { BoardFrame } from "@/components/board/BoardFrame";
 import { Button } from "@/components/ui/button";
 
 interface BookMove {
@@ -93,7 +94,12 @@ export default function OpeningsPage() {
   return (
     <div className="p-6 max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
       <div className="space-y-3">
-        <RooklynBoard fen={fen} lastMove={lastMove} onMove={handleBoardMove} />
+        <BoardFrame
+          white={{ name: "White" }}
+          black={{ name: "Black" }}
+        >
+          <RooklynBoard fen={fen} lastMove={lastMove} onMove={handleBoardMove} />
+        </BoardFrame>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={stepBack} disabled={sans.length === 0}>
             Back

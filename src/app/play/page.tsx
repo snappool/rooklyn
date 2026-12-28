@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { RooklynBoard } from "@/components/board/RooklynBoard";
+import { BoardFrame } from "@/components/board/BoardFrame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BOTS, TIME_CONTROLS, type BotProfile, type TimeControl } from "@/lib/play/bots";
@@ -314,21 +315,22 @@ export default function PlayPage() {
   const bottomClock = orientation === "white" ? whiteTime : blackTime;
 
   return (
-    <div className="p-4 lg:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-      <div className="xl:col-span-7 flex flex-col items-center gap-2.5">
-        <div className="w-full max-w-[440px] flex items-center justify-between px-1 text-xs font-mono">
-          <span className="text-zinc-300 truncate">
-            {topLabel}
-            {botThinking ? " · ..." : ""}
-          </span>
-          {isTimed && (
-            <span className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-zinc-100">
-              {formatClock(topClock)}
-            </span>
-          )}
-        </div>
-
-        <RooklynBoard
+    <div className="mx-auto grid w-full max-w-[1100px] grid-cols-1 items-start gap-4 p-4 lg:grid-cols-12 lg:p-6">
+      <div className="flex flex-col items-center lg:col-span-7">
+                <BoardFrame
+          white={{
+            name: orientation === "white" ? bottomLabel : topLabel + (botThinking ? " · ..." : ""),
+            clock: isTimed ? formatClock(whiteTime) : undefined,
+            isTurn: allowedTurn === "w",
+          }}
+          black={{
+            name: orientation === "white" ? topLabel + (botThinking ? " · ..." : "") : bottomLabel,
+            clock: isTimed ? formatClock(blackTime) : undefined,
+            isTurn: allowedTurn === "b",
+          }}
+          orientation={orientation}
+        >
+          <RooklynBoard
           fen={fen}
           orientation={orientation}
           lastMove={lastMove}
@@ -336,15 +338,7 @@ export default function PlayPage() {
           timeoutWinner={timeoutWinner}
           onMove={handlePlayerMove}
         />
-
-        <div className="w-full max-w-[440px] flex items-center justify-between px-1 text-xs font-mono">
-          <span className="text-zinc-300">{bottomLabel}</span>
-          {isTimed && (
-            <span className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-zinc-100">
-              {formatClock(bottomClock)}
-            </span>
-          )}
-        </div>
+        </BoardFrame>
 
         <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
           <Button
@@ -364,7 +358,9 @@ export default function PlayPage() {
               Undo
             </Button>
           )}
-          <Button
+          {mode !== "bot" && (
+
+            <Button
             variant="outline"
             size="sm"
             onClick={() => setGameResult("1/2-1/2 · Draw")}
@@ -372,6 +368,8 @@ export default function PlayPage() {
           >
             Draw
           </Button>
+
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -419,7 +417,7 @@ export default function PlayPage() {
         )}
       </div>
 
-      <div className="xl:col-span-5 flex flex-col gap-4">
+      <div className="lg:col-span-5 rounded-lg border border-[#3a2620] bg-[#160f0d] p-4 flex flex-col gap-4">
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-4">
           <div className="grid grid-cols-3 gap-1.5 text-xs">
             {(

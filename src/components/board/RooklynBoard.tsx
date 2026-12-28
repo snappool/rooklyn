@@ -13,6 +13,7 @@ import {
   PREFS_EVENT,
   readPrefs,
   type BoardThemeKey,
+  getActiveBoardColors,
 } from "@/lib/prefs/store";
 
 type Arrow = { startSquare: string; endSquare: string; color: string };
@@ -121,7 +122,18 @@ export function RooklynBoard({
     };
   }, []);
 
-  const theme = BOARD_THEMES[themeKey];
+    const [prefs, setPrefs] = useState(DEFAULT_PREFS);
+  useEffect(() => {
+    const sync = () => setPrefs(readPrefs());
+    sync();
+    window.addEventListener("rooklyn:prefs", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("rooklyn:prefs", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  const theme = getActiveBoardColors(prefs) ?? { light: "#f0f0f0", dark: "#262626" };
   const chess = useMemo(() => new Chess(fen), [fen]);
 
   useEffect(() => {
@@ -265,14 +277,41 @@ export function RooklynBoard({
       transition={{ duration: 0.45 }}
     >
       <div className="relative w-full" data-piece-set={pieceSet}>
+      {moveBadge && moveBadge.square && moveBadge.symbol && (() => {
+        const fileIdx = moveBadge.square.charCodeAt(0) - 97;
+        const rankIdx = parseInt(moveBadge.square[1], 10) - 1;
+        if (fileIdx < 0 || fileIdx > 7 || rankIdx < 0 || rankIdx > 7) return null;
+        const col = orientation === "black" ? 7 - fileIdx : fileIdx;
+        const row = orientation === "black" ? rankIdx : 7 - rankIdx;
+        return (
+          <div
+            data-rooklyn-badge="true"
+            title={moveBadge.label ?? ""}
+            style={{
+              position: "absolute",
+              left: `${(col + 1) * 12.5}%`,
+              top: `${row * 12.5}%`,
+              transform: "translate(-68%, -20%)",
+              backgroundColor: moveBadge.color ?? "#81b64c",
+              zIndex: 30,
+            }}
+            className="pointer-events-none flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#160f0d] text-[11px] font-bold leading-none text-white shadow-md"
+          >
+            {moveBadge.symbol}
+          </div>
+        );
+      })()}
       <Chessboard
         customPieces={useMemo(() => buildCustomPieces(pieceSet), [pieceSet])}
         options={{
           position: fen,
           boardOrientation: orientation,
+          showNotation: true,
+          darkSquareNotationStyle: { color: theme?.light ?? '#f0f0f0', opacity: 0.9, fontWeight: 700, fontSize: '11px' },
+          lightSquareNotationStyle: { color: theme?.dark ?? '#262626', opacity: 0.9, fontWeight: 700, fontSize: '11px' },
           allowDragging: interactive && Boolean(onMove) && !outcome,
-          lightSquareStyle: { backgroundColor: theme.light },
-          darkSquareStyle: { backgroundColor: theme.dark },
+          lightSquareStyle: { backgroundColor: theme?.light ?? "#f0f0f0" },
+          darkSquareStyle: { backgroundColor: theme?.dark ?? "#262626" },
           squareStyles,
           arrows,
           onSquareClick: ({ square }) => {
