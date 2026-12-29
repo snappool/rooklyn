@@ -34,7 +34,7 @@ export default function PlayPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const m = params.get("mode");
-    if (m === "bot" || m === "local" || m === "online") {
+    if (m === "bots" || m === "local" || m === "online") {
       setMode(m);
     }
   }, []);
@@ -47,6 +47,7 @@ export default function PlayPage() {
 
   const [fen, setFen] = useState(() => new Chess().fen());
   const [history, setHistory] = useState<Array<{ san: string; fen: string; from: string; to: string }>>([]);
+  const [redoStack, setRedoStack] = useState<Array<{ san: string; fen: string; from: string; to: string }>>([]);
   const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(null);
   const [started, setStarted] = useState(false);
   const [gameResult, setGameResult] = useState<string | null>(null);
@@ -81,11 +82,17 @@ export default function PlayPage() {
         const next = new Chess(currentFen);
         if (next.isGameOver()) return currentFen;
         const mover = next.turn();
-        const moved = next.move({ from, to, promotion });
+        let moved;
+        try {
+          moved = next.move({ from, to, promotion });
+        } catch {
+          return currentFen;
+        }
         if (!moved) return currentFen;
         const nextFen = next.fen();
 
         setHistory((h) => [...h, { san: moved.san, fen: nextFen, from: moved.from, to: moved.to }]);
+        setRedoStack([]);
         setLastMove({ from: moved.from, to: moved.to });
 
         if (tc.incrementSeconds > 0) {
@@ -196,6 +203,7 @@ export default function PlayPage() {
     );
     setFen(new Chess().fen());
     setHistory([]);
+    setRedoStack([]);
     setLastMove(null);
     setGameResult(null);
     setTimeoutWinner(null);
@@ -208,6 +216,8 @@ export default function PlayPage() {
   function connectOnline() {
     const code = roomCode.trim() || "rooklyn-1";
     wsRef.current?.close();
+    // Reset board BEFORE connecting so server-assigned color/orientation isn't overwritten
+    startNewGame(undefined, undefined, "online");
     setOnlineState("connecting");
     const url = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:3001";
     try {
@@ -216,7 +226,6 @@ export default function PlayPage() {
       ws.onopen = () => {
         setOnlineState("waiting");
         ws.send(JSON.stringify({ type: "join", room: code }));
-        startNewGame(undefined, undefined, "online");
       };
       ws.onmessage = (ev) => {
         try {
@@ -260,6 +269,7 @@ export default function PlayPage() {
   }
 
   function handlePlayerMove(from: Square, to: Square, promotion?: "q" | "r" | "b" | "n") {
+    if ((mode === "online" || mode === "bots") && turn !== playerColor) return false;
     if (isOver) return false;
     if (!started) setStarted(true);
     const probe = new Chess(fen);
@@ -272,14 +282,28 @@ export default function PlayPage() {
     if (mode === "online" || history.length === 0) return;
     workerRef.current?.postMessage({ cmd: "stop" });
     setBotThinking(false);
-    const dropCount = mode === "bots" && history.length >= 2 && turn === playerColor ? 2 : 1;
+    // Step back 1 ply at a time (or 2 plies against bots if it's currently your turn? Use 1 ply so multi-undo is always exact!)
+    const dropCount = 1;
+    const removed = history.slice(history.length - dropCount);
     const trimmed = history.slice(0, Math.max(0, history.length - dropCount));
     const last = trimmed[trimmed.length - 1];
+    setRedoStack((r) => [...removed, ...r]);
     setHistory(trimmed);
     setFen(last ? last.fen : new Chess().fen());
     setLastMove(last ? { from: last.from, to: last.to } : null);
     setGameResult(null);
-    setTimeoutWinner(null);
+  }
+
+  function handleRedo() {
+    if (mode === "online" || redoStack.length === 0) return;
+    workerRef.current?.postMessage({ cmd: "stop" });
+    setBotThinking(false);
+    const nextMove = redoStack[0];
+    setRedoStack((r) => r.slice(1));
+    setHistory((h) => [...h, nextMove]);
+    setFen(nextMove.fen);
+    setLastMove({ from: nextMove.from, to: nextMove.to });
+    setGameResult(null);
   }
 
   function buildPlayPgn(): string {
@@ -320,11 +344,29 @@ export default function PlayPage() {
                 <BoardFrame
           white={{
             name: orientation === "white" ? bottomLabel : topLabel + (botThinking ? " · ..." : ""),
+            rating:
+              orientation === "black" && mode === "bots"
+                ? selectedBot.rating
+                : undefined,
+            avatar:
+              orientation === "black" && mode === "bots"
+                ? (selectedBot as unknown as { avatar?: string }).avatar
+                : undefined,
+            online: mode === "online" || (orientation === "white"),
             clock: isTimed ? formatClock(whiteTime) : undefined,
             isTurn: allowedTurn === "w",
           }}
           black={{
             name: orientation === "white" ? topLabel + (botThinking ? " · ..." : "") : bottomLabel,
+            rating:
+              orientation === "white" && mode === "bots"
+                ? selectedBot.rating
+                : undefined,
+            avatar:
+              orientation === "white" && mode === "bots"
+                ? (selectedBot as unknown as { avatar?: string }).avatar
+                : undefined,
+            online: mode === "online" || (orientation === "black"),
             clock: isTimed ? formatClock(blackTime) : undefined,
             isTurn: allowedTurn === "b",
           }}
@@ -340,43 +382,89 @@ export default function PlayPage() {
         />
         </BoardFrame>
 
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+          {/* Flip Board */}
           <Button
             variant="outline"
             size="sm"
+            title="Flip board"
+            aria-label="Flip board"
             onClick={() => setOrientation((o) => (o === "white" ? "black" : "white"))}
+            className="h-9 w-11 p-0"
           >
-            Flip
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 16V4m0 0L3 8m4-4 4 4" />
+              <path d="M17 8v12m0 0 4-4m-4 4-4-4" />
+            </svg>
           </Button>
+
+          {/* Undo (multi-move) */}
           {mode !== "online" && (
             <Button
               variant="outline"
               size="sm"
+              title="Undo move"
+              aria-label="Undo move"
               onClick={handleUndo}
               disabled={history.length === 0}
+              className="h-9 w-11 p-0"
             >
-              Undo
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 14 4 9l5-5" />
+                <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />
+              </svg>
             </Button>
           )}
-          {mode !== "bot" && (
 
+          {/* Redo (multi-move) */}
+          {mode !== "online" && (
             <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setGameResult("1/2-1/2 · Draw")}
-            disabled={isOver || history.length === 0}
-          >
-            Draw
-          </Button>
-
+              variant="outline"
+              size="sm"
+              title="Redo move"
+              aria-label="Redo move"
+              onClick={handleRedo}
+              disabled={redoStack.length === 0}
+              className="h-9 w-11 p-0"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m15 14 5-5-5-5" />
+                <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13" />
+              </svg>
+            </Button>
           )}
+
+          {/* Draw (hidden against bots only) */}
+          {mode !== "bots" && (
+            <Button
+              variant="outline"
+              size="sm"
+              title="Offer / Claim Draw"
+              aria-label="Draw"
+              onClick={() => setGameResult("1/2-1/2 · Draw")}
+              disabled={isOver || history.length === 0}
+              className="h-9 w-11 p-0"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 15h16M4 9h16" />
+              </svg>
+            </Button>
+          )}
+
+          {/* Resign */}
           <Button
             variant="outline"
             size="sm"
+            title="Resign"
+            aria-label="Resign"
             onClick={() => setGameResult(turn === "w" ? "0-1 · Resign" : "1-0 · Resign")}
             disabled={isOver || history.length === 0}
+            className="h-9 w-11 p-0"
           >
-            Resign
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+              <line x1="4" y1="22" x2="4" y2="15" />
+            </svg>
           </Button>
         </div>
 
@@ -576,16 +664,48 @@ export default function PlayPage() {
           )}
         </div>
 
-        {history.length > 0 && (
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 max-h-40 overflow-y-auto flex flex-wrap gap-1.5 text-xs font-mono">
-            {history.map((m, i) => (
-              <span key={`${i}-${m.san}`} className="px-1.5 py-0.5 text-zinc-300">
-                {i % 2 === 0 ? `${Math.floor(i / 2) + 1}. ` : ""}
-                {m.san}
-              </span>
-            ))}
-          </div>
-        )}
+        <div className="rounded-lg border border-[#2a1d19] bg-[#1d1411] p-2.5 max-h-56 min-h-[120px] overflow-y-auto text-xs font-mono">
+          {history.length === 0 ? (
+            <div className="flex h-24 items-center justify-center text-[#8c7b6b]">
+              Starting Position
+            </div>
+          ) : (
+            <div className="flex flex-col gap-0.5">
+              {Array.from({ length: Math.ceil(history.length / 2) }, (_, row) => {
+                const wIdx = row * 2;
+                const bIdx = wIdx + 1;
+                const wMove = history[wIdx];
+                const bMove = history[bIdx];
+                const isWLast = wIdx === history.length - 1;
+                const isBLast = bIdx === history.length - 1;
+                return (
+                  <div
+                    key={row}
+                    className={`grid grid-cols-[2.25rem_1fr_1fr] items-center rounded px-1.5 py-1 ${
+                      row % 2 === 0 ? "bg-[#241815]/60" : "bg-transparent"
+                    }`}
+                  >
+                    <span className="text-[#8c7b6b]">{row + 1}.</span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 ${
+                        isWLast ? "bg-[#81b64c]/25 font-semibold text-[#f3ece4]" : "text-[#e8dfd5]"
+                      }`}
+                    >
+                      {wMove.san}
+                    </span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 ${
+                        isBLast ? "bg-[#81b64c]/25 font-semibold text-[#f3ece4]" : "text-[#c8b8a2]"
+                      }`}
+                    >
+                      {bMove ? bMove.san : ""}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

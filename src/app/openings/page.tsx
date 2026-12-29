@@ -92,15 +92,15 @@ export default function OpeningsPage() {
   }
 
   return (
-    <div className="p-6 max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-      <div className="space-y-3">
+    <div className="mx-auto grid w-full max-w-[1100px] grid-cols-1 items-start gap-4 p-4 lg:grid-cols-12 lg:p-6">
+      <div className="flex flex-col items-center gap-3 lg:col-span-7">
         <BoardFrame
           white={{ name: "White" }}
           black={{ name: "Black" }}
         >
           <RooklynBoard fen={fen} lastMove={lastMove} onMove={handleBoardMove} />
         </BoardFrame>
-        <div className="flex gap-2">
+        <div className="flex w-full max-w-[560px] flex-wrap items-center justify-between gap-2 rounded-lg border border-[#3a2620] bg-[#160f0d] p-2.5">
           <Button variant="outline" size="sm" onClick={stepBack} disabled={sans.length === 0}>
             Back
           </Button>
@@ -125,8 +125,7 @@ export default function OpeningsPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-3">
-        <h1 className="text-lg font-semibold">Openings</h1>
+      <div className="w-full min-w-0 lg:col-span-5 rounded-lg border border-[#3a2620] bg-[#160f0d] p-4 space-y-3"><h2 className="text-lg font-bold text-[#f3ece4]">Openings</h2>
         <div className="text-xs font-mono text-zinc-300">{label}</div>
         {sans.length > 0 && (
           <div className="text-xs font-mono text-zinc-400">
