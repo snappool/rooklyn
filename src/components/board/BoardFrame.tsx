@@ -75,23 +75,12 @@ function PlayerBar({ player }: { player: PlayerInfo }) {
       {/* Right: Clock pill (white when active turn, dark muted when waiting) */}
       {player.clock !== undefined && player.clock !== null && player.clock !== "" && (
         <div
-          className={`flex min-w-[92px] shrink-0 items-center justify-between gap-2 rounded-[4px] px-2.5 py-1.5 font-mono text-[16px] font-bold leading-none transition-colors ${
+          className={`flex min-w-[76px] shrink-0 items-center justify-center rounded-[4px] px-2.5 py-1.5 font-mono text-[16px] font-bold leading-none transition-colors ${
             active
               ? "bg-white text-[#1a1a1a] shadow-sm"
               : "bg-[#2a2826] text-[#8c8884]"
           }`}
         >
-          <span
-            className={`inline-flex h-4 w-4 items-center justify-center rounded-full border ${
-              active ? "border-[#1a1a1a] text-[#1a1a1a]" : "border-transparent opacity-0"
-            }`}
-            aria-hidden="true"
-          >
-            <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="8" cy="8" r="6" />
-              <path d="M8 4.5v3.5l2.5 1.5" strokeLinecap="round" />
-            </svg>
-          </span>
           <span className="tabular-nums">{player.clock}</span>
         </div>
       )}

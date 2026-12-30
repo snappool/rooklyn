@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronDown, Clock, Flame, Infinity as InfinityIcon, Zap } from "lucide-react";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { RooklynBoard } from "@/components/board/RooklynBoard";
@@ -28,6 +30,26 @@ function formatClock(sec: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
+function CategoryIcon({ category, className = "h-4 w-4" }: { category: string; className?: string }) {
+  switch (category) {
+    case "Bullet":
+      return <Flame className={`${className} text-[#f59e0b]`} />;
+    case "Blitz":
+      return <Zap className={`${className} text-[#facc15]`} />;
+    case "Rapid":
+      return <Clock className={`${className} text-[#81b64c]`} />;
+    case "Classical":
+      return (
+        <svg viewBox="0 0 24 24" className={`${className} text-[#e5c99f]`} fill="currentColor" aria-hidden="true">
+          <path d="M5 3h3v2h2.5V3h3v2H16V3h3v5l-2 2v8l2 2v1H5v-1l2-2v-8L5 8V3zm3.5 7v8h7v-8h-7z" />
+        </svg>
+      );
+    case "Unlimited":
+      return <InfinityIcon className={`${className} text-[#c2ae92]`} />;
+    default:
+      return <Clock className={`${className} text-[#81b64c]`} />;
+  }
+}
 export default function PlayPage() {
   const [mode, setMode] = useState<PlayMode>("bots");
 
@@ -41,6 +63,12 @@ export default function PlayPage() {
   const [selectedBot, setSelectedBot] = useState<BotProfile>(BOTS[4]);
   const [tc, setTc] = useState<TimeControl>(TIME_CONTROLS[6]); // 10+0 Rapid
   const [sideChoice, setSideChoice] = useState<SideChoice>("w");
+  const [timeMenuOpen, setTimeMenuOpen] = useState(false);
+  const [clockStarted, setClockStarted] = useState(false);
+  const [whitePlayerName, setWhitePlayerName] = useState("White");
+  const [blackPlayerName, setBlackPlayerName] = useState("Black");
+  const [rotateBlackPieces, setRotateBlackPieces] = useState(false);
+  const [allowTakeback, setAllowTakeback] = useState(true);
   const [playerColor, setPlayerColor] = useState<"w" | "b">("w");
   const [orientation, setOrientation] = useState<"white" | "black">("white");
   const [autoFlip, setAutoFlip] = useState(false);
@@ -154,7 +182,7 @@ export default function PlayPage() {
 
   // Countdown clock
   useEffect(() => {
-    if (!started || !isTimed || isOver || history.length === 0) return;
+    if (!started || !isTimed || isOver) return;
     const id = window.setInterval(() => {
       if (turn === "w") {
         setWhiteTime((prev) => {
@@ -175,7 +203,7 @@ export default function PlayPage() {
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [history.length, isOver, isTimed, started, turn]);
+  }, [isOver, isTimed, started, turn]);
 
   // Cleanup WebSocket on unmount or mode switch
   useEffect(() => {
@@ -187,6 +215,7 @@ export default function PlayPage() {
   }, [mode]);
 
   function startNewGame(overrideBot?: BotProfile, overrideTc?: TimeControl, overrideMode?: PlayMode) {
+    setClockStarted(true);
     workerRef.current?.postMessage({ cmd: "stop" });
     const nextMode = overrideMode ?? mode;
     const nextTc = overrideTc ?? tc;
@@ -319,7 +348,7 @@ export default function PlayPage() {
 
   const topLabel =
     mode === "bots"
-      ? `${selectedBot.name} (${selectedBot.rating})`
+      ? selectedBot.name
       : mode === "online"
       ? `Room: ${roomCode}`
       : orientation === "white"
@@ -341,7 +370,7 @@ export default function PlayPage() {
   return (
     <div className="mx-auto grid w-full max-w-[1100px] grid-cols-1 items-start gap-4 p-4 lg:grid-cols-12 lg:p-6">
       <div className="flex flex-col items-center lg:col-span-7">
-                <BoardFrame
+                <div className="board-3d rounded-xl"><BoardFrame
           white={{
             name: orientation === "white" ? bottomLabel : topLabel + (botThinking ? " · ..." : ""),
             rating:
@@ -380,7 +409,7 @@ export default function PlayPage() {
           timeoutWinner={timeoutWinner}
           onMove={handlePlayerMove}
         />
-        </BoardFrame>
+        </BoardFrame></div>
 
         <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
           {/* Flip Board */}
@@ -530,108 +559,266 @@ export default function PlayPage() {
             ))}
           </div>
 
-          <div className="space-y-2">
-            <div className="text-xs text-zinc-400">Time</div>
-            <div className="space-y-1.5">
-              {CATEGORIES.map((cat) => {
-                const items = TIME_CONTROLS.filter((t) => t.category === cat);
-                return (
-                  <div key={cat} className="flex items-center gap-1.5 flex-wrap text-xs">
-                    <span className="w-16 text-[11px] text-zinc-500 shrink-0">{cat}</span>
-                    {items.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setTc(item);
-                          setWhiteTime(item.baseSeconds);
-                          setBlackTime(item.baseSeconds);
-                        }}
-                        className={`rounded px-2 py-1 font-mono ${
-                          tc.id === item.id
-                            ? "bg-zinc-200 text-zinc-950 font-semibold"
-                            : "border border-zinc-800 text-zinc-300 hover:bg-zinc-800"
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {mode !== "local" && (
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-zinc-400">Side</span>
-              <div className="flex gap-1">
-                {(
-                  [
-                    ["w", "White"],
-                    ["random", "Random"],
-                    ["b", "Black"],
-                  ] as const
-                ).map(([s, label]) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setSideChoice(s)}
-                    className={`rounded px-2.5 py-1 ${
-                      sideChoice === s
-                        ? "bg-zinc-200 text-zinc-950 font-medium"
-                        : "border border-zinc-800 text-zinc-400 hover:bg-zinc-800"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {mode === "local" && (
-            <label className="flex items-center justify-between text-xs text-zinc-300">
-              <span>Auto-flip</span>
-              <input
-                type="checkbox"
-                checked={autoFlip}
-                onChange={(e) => setAutoFlip(e.target.checked)}
-              />
-            </label>
-          )}
-
           {mode === "bots" && (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-zinc-400">Bot</span>
-                <span className="font-mono text-zinc-300">
+                <span className="text-[#9c876c] font-medium">Bot</span>
+                <span className="font-mono text-[#e5c99f] font-semibold">
                   {selectedBot.name} · {selectedBot.rating}
                 </span>
               </div>
-              <div className="max-h-56 overflow-y-auto divide-y divide-zinc-800 rounded border border-zinc-800 bg-zinc-950 text-xs">
+              <div className="grid grid-cols-3 gap-2 max-h-60 overflow-y-auto pr-1 text-xs">
                 {BOTS.map((bot) => {
                   const active = bot.id === selectedBot.id;
+                  const initials = bot.name
+                    .split(" ")
+                    .map((w) => w[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase();
                   return (
                     <button
                       key={bot.id}
                       type="button"
                       onClick={() => startNewGame(bot, tc, "bots")}
-                      className={`w-full px-3 py-2 flex items-center justify-between text-left ${
-                        active ? "bg-zinc-800 text-white font-medium" : "hover:bg-zinc-900"
+                      className={`rounded-xl border p-2 flex flex-col items-center text-center gap-1 transition-all ${
+                        active
+                          ? "border-[#81b64c] bg-[#2c1e1a] text-[#f3e3c9] shadow-md"
+                          : "border-[#3a2620] bg-[#160f0d] text-[#c2ae92] hover:bg-[#241815] hover:text-[#f3e3c9]"
                       }`}
                     >
-                      <span className="truncate">
-                        {bot.name}{" "}
-                        <span className="text-zinc-400 font-normal">· {bot.tier}</span>
+                      <span
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg text-xs font-bold border ${
+                          active
+                            ? "border-[#81b64c] bg-[#81b64c]/20 text-[#e5c99f]"
+                            : "border-[#4a3129] bg-[#241815] text-[#c2ae92]"
+                        }`}
+                      >
+                        {initials}
                       </span>
-                      <span className="font-mono text-zinc-300 shrink-0 ml-2">
+                      <span className="w-full truncate text-[11px] font-medium leading-tight">
+                        {bot.name.split(" ")[0]}
+                      </span>
+                      <span className="font-mono text-[10px] text-[#9c876c]">
                         {bot.rating}
                       </span>
                     </button>
                   );
                 })}
               </div>
+            </div>
+          )}
+
+          {/* Time selector: dropdown for Bots, inline grid for 2 Player & Online */}
+          {mode === "bots" ? (
+          <div className="relative space-y-2 pt-1">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTimeMenuOpen((v) => !v)}
+                className="flex-1 flex items-center justify-between rounded-xl border border-[#4a3129] bg-[#160f0d] px-3 py-2.5 text-xs text-[#f3e3c9] hover:bg-[#241815]"
+              >
+                <span className="flex items-center gap-2 font-medium">
+                  <CategoryIcon category={tc.category} className="h-4 w-4" />
+                  <span className="font-mono">{tc.label}</span>
+                  <span className="text-[11px] text-[#9c876c] hidden sm:inline">{tc.category}</span>
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 text-[#9c876c] transition-transform ${
+                    timeMenuOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {(
+                  [
+                    ["w", "White", "♔"],
+                    ["random", "Random", "?"],
+                    ["b", "Black", "♚"],
+                  ] as const
+                ).map(([s, label, glyph]) => {
+                  const active = sideChoice === s;
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      title={label}
+                      aria-label={label}
+                      onClick={() => setSideChoice(s)}
+                      className={`flex h-9 w-9 items-center justify-center rounded-lg border-2 text-base font-bold transition-all ${
+                        active
+                          ? "border-[#81b64c] scale-105 shadow-md"
+                          : "border-[#4a3129] opacity-80 hover:opacity-100"
+                      } ${
+                        s === "w"
+                          ? "bg-[#f5f1e8] text-[#160f0d]"
+                          : s === "b"
+                          ? "bg-[#1a1615] text-[#f5f1e8]"
+                          : "bg-gradient-to-r from-[#f5f1e8] from-50% to-[#1a1615] to-50% text-[#d97706]"
+                      }`}
+                    >
+                      <span className={s === "random" ? "drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]" : ""}>
+                        {s === "b" ? "♚" : s === "w" ? "♔" : "?"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {timeMenuOpen && (
+              <div className="panel-3d rounded-xl border border-[#4a3129] bg-[#1b120f] p-3 space-y-2.5 shadow-2xl">
+                {CATEGORIES.map((cat) => {
+                  const items = TIME_CONTROLS.filter((t) => t.category === cat);
+                  if (items.length === 0) return null;
+                  return (
+                    <div key={cat} className="space-y-1.5">
+                      <span className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-[#9c876c]">
+                        <CategoryIcon category={cat} className="h-3.5 w-3.5" />
+                        <span>{cat}</span>
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5 text-xs">
+                        {items.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setTc(item);
+                              setWhiteTime(item.baseSeconds);
+                              setBlackTime(item.baseSeconds);
+                              setTimeMenuOpen(false);
+                            }}
+                            className={`rounded-lg py-1.5 font-mono text-center border transition-colors ${
+                              tc.id === item.id
+                                ? "border-[#81b64c] bg-[#e5c99f] text-[#160f0d] font-semibold"
+                                : "border-[#3a2620] bg-[#160f0d] text-[#f3e3c9] hover:bg-[#241815]"
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          ) : (
+          <div className="space-y-2.5 pt-1">
+            <div className="space-y-2 rounded-xl border border-[#3a2620] bg-[#160f0d]/70 p-3">
+              {CATEGORIES.filter((c) => mode !== "online" || c !== "Unlimited").map((cat) => {
+                const items = (
+                  mode === "online"
+                    ? TIME_CONTROLS.filter((t) => t.category !== "Unlimited")
+                    : TIME_CONTROLS
+                ).filter((t) => t.category === cat);
+                if (items.length === 0) return null;
+                return (
+                  <div key={cat} className="space-y-1.5">
+                    <span className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-[#9c876c]">
+                      <CategoryIcon category={cat} className="h-3.5 w-3.5" />
+                      <span>{cat}</span>
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5 text-xs">
+                      {items.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setTc(item);
+                            setWhiteTime(item.baseSeconds);
+                            setBlackTime(item.baseSeconds);
+                          }}
+                          className={`rounded-lg py-1.5 font-mono text-center border transition-colors ${
+                            tc.id === item.id
+                              ? "border-[#81b64c] bg-[#e5c99f] text-[#160f0d] font-semibold"
+                              : "border-[#3a2620] bg-[#1b120f] text-[#f3e3c9] hover:bg-[#241815]"
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {mode === "online" && (
+              <div className="flex items-center justify-between text-xs pt-1">
+                <span className="text-[#9c876c] font-medium">Side</span>
+                <div className="flex items-center gap-1.5">
+                  {(
+                    [
+                      ["w", "White", "♔"],
+                      ["random", "Random", "?"],
+                      ["b", "Black", "♚"],
+                    ] as const
+                  ).map(([s, label, glyph]) => {
+                    const active = sideChoice === s;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        title={label}
+                        aria-label={label}
+                        onClick={() => setSideChoice(s)}
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg border-2 text-base font-bold transition-all ${
+                          active
+                            ? "border-[#81b64c] scale-105 shadow-md"
+                            : "border-[#4a3129] opacity-80 hover:opacity-100"
+                        } ${
+                          s === "w"
+                            ? "bg-[#f5f1e8] text-[#160f0d]"
+                            : s === "b"
+                            ? "bg-[#1a1615] text-[#f5f1e8]"
+                            : "bg-gradient-to-r from-[#f5f1e8] from-50% to-[#1a1615] to-50% text-[#d97706]"
+                        }`}
+                      >
+                        <span className={s === "random" ? "drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]" : ""}>
+                          {s === "b" ? "♚" : s === "w" ? "♔" : "?"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+          )}
+
+          {mode === "local" && (
+            <div className="space-y-2.5 rounded-xl border border-[#3a2620] bg-[#160f0d]/70 p-3 text-xs">
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={whitePlayerName}
+                  onChange={(e) => setWhitePlayerName(e.target.value)}
+                  placeholder="White name"
+                  className="rounded-lg border border-[#3a2620] bg-[#1b120f] px-2.5 py-1.5 text-xs text-[#f3e3c9] placeholder:text-[#7c6952]"
+                />
+                <input
+                  type="text"
+                  value={blackPlayerName}
+                  onChange={(e) => setBlackPlayerName(e.target.value)}
+                  placeholder="Black name"
+                  className="rounded-lg border border-[#3a2620] bg-[#1b120f] px-2.5 py-1.5 text-xs text-[#f3e3c9] placeholder:text-[#7c6952]"
+                />
+              </div>
+              <label className="flex items-center justify-between text-[#f3e3c9]">
+                <span>Auto-flip board</span>
+                <input type="checkbox" checked={autoFlip} onChange={(e) => setAutoFlip(e.target.checked)} />
+              </label>
+              <label className="flex items-center justify-between text-[#f3e3c9]">
+                <span>Rotate Black pieces</span>
+                <input type="checkbox" checked={rotateBlackPieces} onChange={(e) => setRotateBlackPieces(e.target.checked)} />
+              </label>
+              <label className="flex items-center justify-between text-[#f3e3c9]">
+                <span>Allow takeback / undo</span>
+                <input type="checkbox" checked={allowTakeback} onChange={(e) => setAllowTakeback(e.target.checked)} />
+              </label>
             </div>
           )}
 
@@ -643,7 +830,7 @@ export default function PlayPage() {
                   onChange={(e) => setRoomCode(e.target.value)}
                   placeholder="Room code"
                 />
-                <Button size="sm" onClick={connectOnline}>
+                <Button size="sm" className="btn-3d-primary" onClick={connectOnline}>
                   Join
                 </Button>
               </div>

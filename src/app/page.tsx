@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, RefreshCw } from "lucide-react";
+import { BookOpen, Bot, ChevronRight, RefreshCw, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TIME_CONTROLS } from "@/lib/play/bots";
 import { PUZZLE_BANK } from "@/lib/puzzles/bank";
@@ -21,7 +21,7 @@ interface RecentGame {
 }
 
 const QUICK_TCS = TIME_CONTROLS.filter((t) =>
-  ["3+0", "5+0", "10+0", "15+10", "30+0"].includes(t.id)
+  ["1+0", "3+0", "5+0", "10+0", "15+10", "30+0"].includes(t.id)
 );
 
 function getGreeting(): string {
@@ -266,7 +266,7 @@ export default function HomePage() {
           </div>
 
           <Link
-            href="/play"
+            href={`/play?mode=online&tc=${encodeURIComponent(selectedTc)}`}
             className="block w-full rounded-md bg-[#d4a44b] py-2 text-center text-xs font-semibold text-zinc-950 hover:bg-[#e0b35a] transition-colors"
           >
             Start game
@@ -275,6 +275,57 @@ export default function HomePage() {
           <div className="pt-2 border-t border-zinc-800 grid grid-cols-2 gap-2 text-xs">
           </div>
         </aside>
+      </div>
+
+      {/* Quick Modes */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+        <Link
+          href="/play?mode=bot"
+          className="panel-3d group flex items-center justify-between rounded-xl border border-[#3a2620] bg-[#1b120f] p-3.5 hover:border-[#563329] hover:bg-[#241815] transition-colors"
+        >
+          <span className="flex items-center gap-3 min-w-0">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#4a3129] bg-[#2c1e1a] text-[#e5c99f]">
+              <Bot className="h-4 w-4" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-[#f3e3c9] truncate">VS Bot</span>
+              <span className="block text-[11px] text-[#9c876c] truncate">Practice offline</span>
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-[#7c6952] group-hover:translate-x-0.5 group-hover:text-[#e5c99f] transition-transform" />
+        </Link>
+
+        <Link
+          href="/play?mode=local"
+          className="panel-3d group flex items-center justify-between rounded-xl border border-[#3a2620] bg-[#1b120f] p-3.5 hover:border-[#563329] hover:bg-[#241815] transition-colors"
+        >
+          <span className="flex items-center gap-3 min-w-0">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#4a3129] bg-[#2c1e1a] text-[#81b64c]">
+              <Users className="h-4 w-4" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-[#f3e3c9] truncate">2 Player</span>
+              <span className="block text-[11px] text-[#9c876c] truncate">Pass &amp; play</span>
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-[#7c6952] group-hover:translate-x-0.5 group-hover:text-[#e5c99f] transition-transform" />
+        </Link>
+
+        <Link
+          href="/openings"
+          className="panel-3d group flex items-center justify-between rounded-xl border border-[#3a2620] bg-[#1b120f] p-3.5 hover:border-[#563329] hover:bg-[#241815] transition-colors"
+        >
+          <span className="flex items-center gap-3 min-w-0">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#4a3129] bg-[#2c1e1a] text-[#8fa876]">
+              <BookOpen className="h-4 w-4" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-[#f3e3c9] truncate">Openings</span>
+              <span className="block text-[11px] text-[#9c876c] truncate">Explorer &amp; lines</span>
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-[#7c6952] group-hover:translate-x-0.5 group-hover:text-[#e5c99f] transition-transform" />
+        </Link>
       </div>
     </div>
   );

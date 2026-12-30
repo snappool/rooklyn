@@ -94,12 +94,12 @@ export default function OpeningsPage() {
   return (
     <div className="mx-auto grid w-full max-w-[1100px] grid-cols-1 items-start gap-4 p-4 lg:grid-cols-12 lg:p-6">
       <div className="flex flex-col items-center gap-3 lg:col-span-7">
-        <BoardFrame
+        <div className="board-3d rounded-xl"><BoardFrame
           white={{ name: "White" }}
           black={{ name: "Black" }}
         >
           <RooklynBoard fen={fen} lastMove={lastMove} onMove={handleBoardMove} />
-        </BoardFrame>
+        </BoardFrame></div>
         <div className="flex w-full max-w-[560px] flex-wrap items-center justify-between gap-2 rounded-lg border border-[#3a2620] bg-[#160f0d] p-2.5">
           <Button variant="outline" size="sm" onClick={stepBack} disabled={sans.length === 0}>
             Back

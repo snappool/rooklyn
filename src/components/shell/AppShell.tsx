@@ -7,6 +7,9 @@ import {
   BookOpen,
   Bot,
   ChevronRight,
+  Crown,
+  FileText,
+  Globe,
   Microscope,
   History,
   Home,
@@ -49,7 +52,17 @@ const TOP_NAV: NavItem[] = [
     ],
   },
   { href: "/games", label: "Games", icon: History, iconColor: "text-[#d4a44b]" },
-  { href: "/analyze", label: "Analyze", icon: Microscope, iconColor: "text-[#6b9fd4]" },
+  {
+    href: "/analyze",
+    label: "Analyze",
+    icon: Microscope,
+    iconColor: "text-[#6b9fd4]",
+    sub: [
+      { href: "/analyze?tab=chesscom", label: "Chess.com", icon: Crown, iconColor: "text-[#81b64c]" },
+      { href: "/analyze?tab=lichess", label: "Lichess", icon: Globe, iconColor: "text-[#e5c99f]" },
+      { href: "/analyze?tab=pgn", label: "PGN / FEN", icon: FileText, iconColor: "text-[#6b9fd4]" },
+    ],
+  },
   { href: "/openings", label: "Openings", icon: BookOpen, iconColor: "text-[#8fa876]" },
 ];
 

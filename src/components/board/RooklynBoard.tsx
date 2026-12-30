@@ -109,7 +109,7 @@ export function RooklynBoard({
   useEffect(() => {
     const sync = () => {
       const p = readPrefs();
-      setThemeKey(p.theme);
+      setThemeKey(p.theme); setPrefs(p);
       setAutoQueen(p.autoQueen);
       setSoundOn(p.sound);
     };

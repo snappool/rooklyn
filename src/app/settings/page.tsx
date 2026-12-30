@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Accessibility,
   Bell,
+  Check,
+  Copy,
+  ExternalLink,
   Grid,
   Hand,
   Monitor,
@@ -30,8 +33,8 @@ type Pane =
   | "interface"
   | "social"
   | "notifications"
-  | "account"
-  | "accessibility";
+  | "accessibility"
+  | "account";
 
 const LIGHT_PALETTE = [
   "#f0d9b5", "#eeeed2", "#f5ebd6", "#e6f2ff", "#f5e1d8",
@@ -43,20 +46,35 @@ const DARK_PALETTE = [
   "#21295c", "#b55d4c", "#4a78a8", "#3b5e3c", "#3a3a3a",
 ];
 
+// Update these with your real developer handles & links
+const DEV_SOCIALS: Array<{
+  id: string;
+  platform: string;
+  handle: string;
+  url: string;
+}> = [
+  { id: "x", platform: "X (Twitter)", handle: "", url: "" },
+  { id: "instagram", platform: "Instagram", handle: "", url: "" },
+  { id: "github", platform: "GitHub", handle: "", url: "" },
+  { id: "youtube", platform: "YouTube", handle: "", url: "" },
+  { id: "discord", platform: "Discord", handle: "", url: "" },
+  { id: "email", platform: "Email", handle: "", url: "" },
+];
+
 const PANES: Array<{
   id: Pane;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   keywords: string;
 }> = [
-  { id: "board", label: "Board", icon: Grid, keywords: "theme colors wood sheesham custom palette coordinates arrows" },
-  { id: "gameplay", label: "Gameplay", icon: Hand, keywords: "auto queen sound premove engine depth" },
+  { id: "board", label: "Board", icon: Grid, keywords: "theme colors wood sheesham custom palette coordinates arrows piece" },
+  { id: "gameplay", label: "Gameplay", icon: Hand, keywords: "auto queen sound premove engine depth notation resign" },
   { id: "profile", label: "Profile", icon: User, keywords: "username handle chess.com lichess" },
-  { id: "interface", label: "Interface", icon: Monitor, keywords: "sidebar compact animations" },
-  { id: "social", label: "Social", icon: Users, keywords: "challenges chat online" },
-  { id: "notifications", label: "Notifications", icon: Bell, keywords: "alerts reminders" },
-  { id: "account", label: "Account", icon: Shield, keywords: "export reset" },
-  { id: "accessibility", label: "Accessibility", icon: Accessibility, keywords: "motion contrast focus" },
+  { id: "interface", label: "Interface", icon: Monitor, keywords: "sidebar compact animations clock eval zen" },
+  { id: "social", label: "Social", icon: Users, keywords: "dev developer instagram x twitter github youtube discord email handle" },
+  { id: "notifications", label: "Notifications", icon: Bell, keywords: "alerts reminders match draw sound time" },
+  { id: "accessibility", label: "Accessibility", icon: Accessibility, keywords: "motion contrast focus text blind" },
+  { id: "account", label: "Account", icon: Shield, keywords: "login register sign in export reset guest" },
 ];
 
 function Toggle({
@@ -93,45 +111,59 @@ export default function SettingsPage() {
   const [draftLight, setDraftLight] = useState(DEFAULT_PREFS.customLight);
   const [draftDark, setDraftDark] = useState(DEFAULT_PREFS.customDark);
   const [status, setStatus] = useState("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [handles, setHandles] = useState({ userId: "", cc: "", li: "" });
 
+  // Board
   const [showCoords, setShowCoords] = useState(true);
   const [highlightLastMove, setHighlightLastMove] = useState(true);
   const [showLegalDots, setShowLegalDots] = useState(true);
   const [pieceAnim, setPieceAnim] = useState(true);
   const [flipOnMove, setFlipOnMove] = useState(false);
+  const [showCheckGlow, setShowCheckGlow] = useState(true);
+  const [insideCoords, setInsideCoords] = useState(true);
+
+  // Gameplay
   const [premove, setPremove] = useState(true);
   const [confirmResign, setConfirmResign] = useState(true);
   const [autoFlip, setAutoFlip] = useState(false);
   const [moveArrows, setMoveArrows] = useState(true);
-  const [compactMode, setCompactMode] = useState(false);
-  const [stickyClock, setStickyClock] = useState(true);
-  const [allowChallenges, setAllowChallenges] = useState(true);
-  const [allowSpectators, setAllowSpectators] = useState(true);
-  const [showOnlineStatus, setShowOnlineStatus] = useState(true);
-  const [inGameChat, setInGameChat] = useState(true);
-  const [matchAlerts, setMatchAlerts] = useState(true);
-  const [drawAlerts, setDrawAlerts] = useState(true);
-  const [soundAlerts, setSoundAlerts] = useState(true);
-  const [highContrast, setHighContrast] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [keyboardNav, setKeyboardNav] = useState(true);
   const [drawOfferConfirm, setDrawOfferConfirm] = useState(true);
   const [lowTimeAlert, setLowTimeAlert] = useState(true);
   const [autoSavePgn, setAutoSavePgn] = useState(false);
+  const [alwaysShowHintOnBlunder, setAlwaysShowHintOnBlunder] = useState(false);
+  const [playMoveSoundOnOpponent, setPlayMoveSoundOnOpponent] = useState(true);
+  const [smartSnap, setSmartSnap] = useState(true);
+
+  // Interface
+  const [compactMode, setCompactMode] = useState(false);
+  const [stickyClock, setStickyClock] = useState(true);
   const [showEvalBar, setShowEvalBar] = useState(true);
   const [showMoveList, setShowMoveList] = useState(true);
   const [showCaptured, setShowCaptured] = useState(true);
-  const [friendRequests, setFriendRequests] = useState(true);
-  const [autoAcceptRematch, setAutoAcceptRematch] = useState(false);
-  const [inviteAlerts, setInviteAlerts] = useState(true);
-  const [largeText, setLargeText] = useState(false);
-  const [focusRing, setFocusRing] = useState(true);
   const [zenMode, setZenMode] = useState(false);
   const [showRatings, setShowRatings] = useState(true);
+  const [showMoveTimestamps, setShowMoveTimestamps] = useState(false);
+  const [showBoardBorder, setShowBoardBorder] = useState(true);
+
+  // Notifications
+  const [matchAlerts, setMatchAlerts] = useState(true);
+  const [drawAlerts, setDrawAlerts] = useState(true);
+  const [soundAlerts, setSoundAlerts] = useState(true);
+  const [inviteAlerts, setInviteAlerts] = useState(true);
   const [rematchAlerts, setRematchAlerts] = useState(true);
+  const [desktopNotifs, setDesktopNotifs] = useState(false);
+  const [turnReminder, setTurnReminder] = useState(true);
+
+  // Accessibility
+  const [highContrast, setHighContrast] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [keyboardNav, setKeyboardNav] = useState(true);
+  const [largeText, setLargeText] = useState(false);
+  const [focusRing, setFocusRing] = useState(true);
   const [colorBlindMode, setColorBlindMode] = useState(false);
   const [thickHighlights, setThickHighlights] = useState(false);
+  const [screenReaderMoves, setScreenReaderMoves] = useState(false);
 
   useEffect(() => {
     const loaded = readPrefs();
@@ -153,22 +185,42 @@ export default function SettingsPage() {
         if (typeof p.showLegalDots === "boolean") setShowLegalDots(p.showLegalDots);
         if (typeof p.pieceAnim === "boolean") setPieceAnim(p.pieceAnim);
         if (typeof p.flipOnMove === "boolean") setFlipOnMove(p.flipOnMove);
+        if (typeof p.showCheckGlow === "boolean") setShowCheckGlow(p.showCheckGlow);
+        if (typeof p.insideCoords === "boolean") setInsideCoords(p.insideCoords);
         if (typeof p.premove === "boolean") setPremove(p.premove);
         if (typeof p.confirmResign === "boolean") setConfirmResign(p.confirmResign);
         if (typeof p.autoFlip === "boolean") setAutoFlip(p.autoFlip);
         if (typeof p.moveArrows === "boolean") setMoveArrows(p.moveArrows);
+        if (typeof p.drawOfferConfirm === "boolean") setDrawOfferConfirm(p.drawOfferConfirm);
+        if (typeof p.lowTimeAlert === "boolean") setLowTimeAlert(p.lowTimeAlert);
+        if (typeof p.autoSavePgn === "boolean") setAutoSavePgn(p.autoSavePgn);
+        if (typeof p.alwaysShowHintOnBlunder === "boolean") setAlwaysShowHintOnBlunder(p.alwaysShowHintOnBlunder);
+        if (typeof p.playMoveSoundOnOpponent === "boolean") setPlayMoveSoundOnOpponent(p.playMoveSoundOnOpponent);
+        if (typeof p.smartSnap === "boolean") setSmartSnap(p.smartSnap);
         if (typeof p.compactMode === "boolean") setCompactMode(p.compactMode);
         if (typeof p.stickyClock === "boolean") setStickyClock(p.stickyClock);
-        if (typeof p.allowChallenges === "boolean") setAllowChallenges(p.allowChallenges);
-        if (typeof p.allowSpectators === "boolean") setAllowSpectators(p.allowSpectators);
-        if (typeof p.showOnlineStatus === "boolean") setShowOnlineStatus(p.showOnlineStatus);
-        if (typeof p.inGameChat === "boolean") setInGameChat(p.inGameChat);
+        if (typeof p.showEvalBar === "boolean") setShowEvalBar(p.showEvalBar);
+        if (typeof p.showMoveList === "boolean") setShowMoveList(p.showMoveList);
+        if (typeof p.showCaptured === "boolean") setShowCaptured(p.showCaptured);
+        if (typeof p.zenMode === "boolean") setZenMode(p.zenMode);
+        if (typeof p.showRatings === "boolean") setShowRatings(p.showRatings);
+        if (typeof p.showMoveTimestamps === "boolean") setShowMoveTimestamps(p.showMoveTimestamps);
+        if (typeof p.showBoardBorder === "boolean") setShowBoardBorder(p.showBoardBorder);
         if (typeof p.matchAlerts === "boolean") setMatchAlerts(p.matchAlerts);
         if (typeof p.drawAlerts === "boolean") setDrawAlerts(p.drawAlerts);
         if (typeof p.soundAlerts === "boolean") setSoundAlerts(p.soundAlerts);
+        if (typeof p.inviteAlerts === "boolean") setInviteAlerts(p.inviteAlerts);
+        if (typeof p.rematchAlerts === "boolean") setRematchAlerts(p.rematchAlerts);
+        if (typeof p.desktopNotifs === "boolean") setDesktopNotifs(p.desktopNotifs);
+        if (typeof p.turnReminder === "boolean") setTurnReminder(p.turnReminder);
         if (typeof p.highContrast === "boolean") setHighContrast(p.highContrast);
         if (typeof p.reducedMotion === "boolean") setReducedMotion(p.reducedMotion);
         if (typeof p.keyboardNav === "boolean") setKeyboardNav(p.keyboardNav);
+        if (typeof p.largeText === "boolean") setLargeText(p.largeText);
+        if (typeof p.focusRing === "boolean") setFocusRing(p.focusRing);
+        if (typeof p.colorBlindMode === "boolean") setColorBlindMode(p.colorBlindMode);
+        if (typeof p.thickHighlights === "boolean") setThickHighlights(p.thickHighlights);
+        if (typeof p.screenReaderMoves === "boolean") setScreenReaderMoves(p.screenReaderMoves);
       }
     } catch {}
   }, []);
@@ -208,6 +260,15 @@ export default function SettingsPage() {
     flash();
   }
 
+  async function copySocial(id: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      flash("Copied");
+      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1500);
+    } catch {}
+  }
+
   function exportLocalData() {
     const dump: Record<string, string | null> = {};
     for (let i = 0; i < window.localStorage.length; i++) {
@@ -239,18 +300,22 @@ export default function SettingsPage() {
   }
 
   const presetKeys = (Object.keys(BOARD_THEMES) as BoardThemeKey[]).filter((k) => k !== "custom");
+  const fallbackTheme =
+    BOARD_THEMES[draftTheme] ??
+    BOARD_THEMES[DEFAULT_PREFS.theme] ??
+    Object.values(BOARD_THEMES)[0] ?? { light: "#f0f0f0", dark: "#262626" };
   const previewColors =
     draftTheme === "custom"
       ? { light: draftLight, dark: draftDark }
-      : { light: (BOARD_THEMES[draftTheme] ?? BOARD_THEMES[DEFAULT_PREFS.theme] ?? Object.values(BOARD_THEMES)[0] ?? { light: "#f0f0f0", dark: "#262626" }).light, dark: (BOARD_THEMES[draftTheme] ?? BOARD_THEMES[DEFAULT_PREFS.theme] ?? Object.values(BOARD_THEMES)[0] ?? { light: "#f0f0f0", dark: "#262626" }).dark };
+      : { light: fallbackTheme.light, dark: fallbackTheme.dark };
 
   const activeMeta = PANES.find((p) => p.id === pane) ?? PANES[0];
   const rowCls =
-    "flex items-center justify-between rounded-lg border border-[#3a2620] bg-[#160f0d] px-4 py-3 text-[#f3e3c9]";
+    "flex items-center justify-between gap-3 rounded-lg border border-[#3a2620] bg-[#160f0d] px-4 py-3 text-[#f3e3c9]";
 
   return (
     <div className="p-6 max-w-5xl">
-      <div className="rounded-xl border border-[#3a2620] bg-[#221714] grid grid-cols-1 md:grid-cols-12 overflow-hidden min-h-[580px]">
+      <div className="panel-3d rounded-xl border border-[#3a2620] bg-[#221714] grid grid-cols-1 md:grid-cols-12 overflow-hidden min-h-[580px]">
         <aside className="md:col-span-4 border-b md:border-b-0 md:border-r border-[#3a2620] bg-[#1b120f] p-3 space-y-2">
           <div className="relative px-1 pt-1">
             <Search className="pointer-events-none absolute left-3.5 top-3.5 h-3.5 w-3.5 text-[#9c876c]" />
@@ -262,7 +327,7 @@ export default function SettingsPage() {
               className="w-full rounded-lg border border-[#3a2620] bg-[#160f0d] py-2 pl-8 pr-3 text-xs text-[#f3e3c9] placeholder:text-[#8c765c] focus:border-[#8a4434] focus:outline-none"
             />
           </div>
-          <div className="space-y-0.5 pt-1">
+          <div className="space-y-1 pt-1">
             {filteredPanes.map((item) => {
               const Icon = item.icon;
               const active = pane === item.id;
@@ -293,7 +358,6 @@ export default function SettingsPage() {
 
           {pane === "board" && (
             <div className="space-y-5">
-              {/* Top split: Preset grid (left) + Live 4x4 preview (right) */}
               <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
                 <div className="md:col-span-7 space-y-3">
                   <div className="grid grid-cols-3 gap-2.5">
@@ -312,8 +376,8 @@ export default function SettingsPage() {
                           }`}
                         >
                           {selected && (
-                            <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#81b64c] text-[10px] font-bold text-[#160f0d]">
-                              ✓
+                            <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#81b64c] text-[#160f0d]">
+                              <Check className="h-2.5 w-2.5 stroke-[3]" />
                             </span>
                           )}
                           <div className="grid grid-cols-2 h-10 rounded overflow-hidden">
@@ -327,7 +391,6 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                {/* Live 4x4 preview */}
                 <div className="md:col-span-5 flex flex-col items-center md:items-end gap-3">
                   <div className="grid grid-cols-4 grid-rows-4 w-48 h-48 rounded-lg overflow-hidden border border-[#4a3129] shadow-lg">
                     {Array.from({ length: 16 }).map((_, i) => {
@@ -361,7 +424,7 @@ export default function SettingsPage() {
                           customDark: draftDark,
                         })
                       }
-                      className="rounded-lg bg-[#81b64c] py-2 text-xs font-semibold text-[#160f0d] hover:bg-[#8ec557]"
+                      className="btn-3d-primary rounded-lg py-2 text-xs font-semibold"
                     >
                       Save
                     </button>
@@ -369,7 +432,6 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              {/* Custom color builder at the end */}
               <div
                 className={`rounded-xl border p-4 space-y-4 transition-colors ${
                   draftTheme === "custom"
@@ -396,7 +458,6 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Light square picker + palette */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-[#c2ae92]">
                       <span>Light Square</span>
@@ -443,7 +504,6 @@ export default function SettingsPage() {
                     </div>
                   </div>
 
-                  {/* Dark square picker + palette */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-[#c2ae92]">
                       <span>Dark Square</span>
@@ -492,15 +552,22 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              {/* Board toggles */}
               <div className="space-y-2.5 pt-2 border-t border-[#3a2620]">
                 <div className={rowCls}>
                   <span>Coordinates</span>
                   <Toggle checked={showCoords} onChange={(v) => { setShowCoords(v); saveExtra({ showCoords: v }); }} />
                 </div>
                 <div className={rowCls}>
+                  <span>Coordinates Inside Squares</span>
+                  <Toggle checked={insideCoords} onChange={(v) => { setInsideCoords(v); saveExtra({ insideCoords: v }); }} />
+                </div>
+                <div className={rowCls}>
                   <span>Last Move Highlight</span>
                   <Toggle checked={highlightLastMove} onChange={(v) => { setHighlightLastMove(v); saveExtra({ highlightLastMove: v }); }} />
+                </div>
+                <div className={rowCls}>
+                  <span>Check Glow on King</span>
+                  <Toggle checked={showCheckGlow} onChange={(v) => { setShowCheckGlow(v); saveExtra({ showCheckGlow: v }); }} />
                 </div>
                 <div className={rowCls}>
                   <span>Legal Move Dots</span>
@@ -529,12 +596,24 @@ export default function SettingsPage() {
                 <Toggle checked={prefs.sound} onChange={(v) => update({ sound: v })} />
               </div>
               <div className={rowCls}>
+                <span>Opponent Move Sound</span>
+                <Toggle checked={playMoveSoundOnOpponent} onChange={(v) => { setPlayMoveSoundOnOpponent(v); saveExtra({ playMoveSoundOnOpponent: v }); }} />
+              </div>
+              <div className={rowCls}>
                 <span>Premove</span>
                 <Toggle checked={premove} onChange={(v) => { setPremove(v); saveExtra({ premove: v }); }} />
               </div>
               <div className={rowCls}>
+                <span>Smart Piece Snap</span>
+                <Toggle checked={smartSnap} onChange={(v) => { setSmartSnap(v); saveExtra({ smartSnap: v }); }} />
+              </div>
+              <div className={rowCls}>
                 <span>Confirm Resign</span>
                 <Toggle checked={confirmResign} onChange={(v) => { setConfirmResign(v); saveExtra({ confirmResign: v }); }} />
+              </div>
+              <div className={rowCls}>
+                <span>Confirm Draw Offer</span>
+                <Toggle checked={drawOfferConfirm} onChange={(v) => { setDrawOfferConfirm(v); saveExtra({ drawOfferConfirm: v }); }} />
               </div>
               <div className={rowCls}>
                 <span>Auto-Flip Board</span>
@@ -545,10 +624,6 @@ export default function SettingsPage() {
                 <Toggle checked={moveArrows} onChange={(v) => { setMoveArrows(v); saveExtra({ moveArrows: v }); }} />
               </div>
               <div className={rowCls}>
-                <span>Confirm Draw Offer</span>
-                <Toggle checked={drawOfferConfirm} onChange={(v) => { setDrawOfferConfirm(v); saveExtra({ drawOfferConfirm: v }); }} />
-              </div>
-              <div className={rowCls}>
                 <span>Low Time Alert</span>
                 <Toggle checked={lowTimeAlert} onChange={(v) => { setLowTimeAlert(v); saveExtra({ lowTimeAlert: v }); }} />
               </div>
@@ -557,12 +632,8 @@ export default function SettingsPage() {
                 <Toggle checked={autoSavePgn} onChange={(v) => { setAutoSavePgn(v); saveExtra({ autoSavePgn: v }); }} />
               </div>
               <div className={rowCls}>
-                <span>Show Eval Bar</span>
-                <Toggle checked={showEvalBar} onChange={(v) => { setShowEvalBar(v); saveExtra({ showEvalBar: v }); }} />
-              </div>
-              <div className={rowCls}>
-                <span>Auto-Save PGN</span>
-                <Toggle checked={autoSavePgn} onChange={(v) => { setAutoSavePgn(v); saveExtra({ autoSavePgn: v }); }} />
+                <span>Hint on Blunder</span>
+                <Toggle checked={alwaysShowHintOnBlunder} onChange={(v) => { setAlwaysShowHintOnBlunder(v); saveExtra({ alwaysShowHintOnBlunder: v }); }} />
               </div>
               <div className={rowCls}>
                 <span>Engine Depth</span>
@@ -585,6 +656,9 @@ export default function SettingsPage() {
 
           {pane === "profile" && (
             <div className="space-y-3 max-w-md">
+              <p className="text-[11px] text-[#a89479]">
+                Your public handles shown locally across Rooklyn. Full account sync will be available once Sign In launches.
+              </p>
               <div className="space-y-1">
                 <label className="text-[#c2ae92]">User ID</label>
                 <input value={handles.userId} onChange={(e) => setHandles({ ...handles, userId: e.target.value })} placeholder="Rooklyn ID" className="w-full rounded-lg border border-[#3a2620] bg-[#160f0d] px-3 py-2 text-[#f3e3c9]" />
@@ -597,7 +671,7 @@ export default function SettingsPage() {
                 <label className="text-[#c2ae92]">Lichess</label>
                 <input value={handles.li} onChange={(e) => setHandles({ ...handles, li: e.target.value })} placeholder="Username" className="w-full rounded-lg border border-[#3a2620] bg-[#160f0d] px-3 py-2 text-[#f3e3c9]" />
               </div>
-              <Button size="sm" onClick={saveHandles}>Save</Button>
+              <Button size="sm" className="btn-3d-primary" onClick={saveHandles}>Save</Button>
             </div>
           )}
 
@@ -624,8 +698,16 @@ export default function SettingsPage() {
                 <Toggle checked={showMoveList} onChange={(v) => { setShowMoveList(v); saveExtra({ showMoveList: v }); }} />
               </div>
               <div className={rowCls}>
+                <span>Move Timestamps</span>
+                <Toggle checked={showMoveTimestamps} onChange={(v) => { setShowMoveTimestamps(v); saveExtra({ showMoveTimestamps: v }); }} />
+              </div>
+              <div className={rowCls}>
                 <span>Captured Pieces</span>
                 <Toggle checked={showCaptured} onChange={(v) => { setShowCaptured(v); saveExtra({ showCaptured: v }); }} />
+              </div>
+              <div className={rowCls}>
+                <span>Show Board Border</span>
+                <Toggle checked={showBoardBorder} onChange={(v) => { setShowBoardBorder(v); saveExtra({ showBoardBorder: v }); }} />
               </div>
               <div className={rowCls}>
                 <span>Zen Mode</span>
@@ -643,34 +725,40 @@ export default function SettingsPage() {
           )}
 
           {pane === "social" && (
-            <div className="space-y-2.5">
-              <div className={rowCls}>
-                <span>Allow Challenges</span>
-                <Toggle checked={allowChallenges} onChange={(v) => { setAllowChallenges(v); saveExtra({ allowChallenges: v }); }} />
-              </div>
-              <div className={rowCls}>
-                <span>Allow Spectators</span>
-                <Toggle checked={allowSpectators} onChange={(v) => { setAllowSpectators(v); saveExtra({ allowSpectators: v }); }} />
-              </div>
-              <div className={rowCls}>
-                <span>Online Status</span>
-                <Toggle checked={showOnlineStatus} onChange={(v) => { setShowOnlineStatus(v); saveExtra({ showOnlineStatus: v }); }} />
-              </div>
-              <div className={rowCls}>
-                <span>In-Game Chat</span>
-                <Toggle checked={inGameChat} onChange={(v) => { setInGameChat(v); saveExtra({ inGameChat: v }); }} />
-              </div>
-              <div className={rowCls}>
-                <span>Friend Requests</span>
-                <Toggle checked={friendRequests} onChange={(v) => { setFriendRequests(v); saveExtra({ friendRequests: v }); }} />
-              </div>
-              <div className={rowCls}>
-                <span>Auto-Accept Rematch</span>
-                <Toggle checked={autoAcceptRematch} onChange={(v) => { setAutoAcceptRematch(v); saveExtra({ autoAcceptRematch: v }); }} />
-              </div>
-              <div className={rowCls}>
-                <span>Friend Requests</span>
-                <Toggle checked={friendRequests} onChange={(v) => { setFriendRequests(v); saveExtra({ friendRequests: v }); }} />
+            <div className="space-y-3">
+              <p className="text-[11px] text-[#a89479]">
+                Follow Rooklyn development, share feedback, or reach out to the developer directly.
+              </p>
+              <div className="space-y-2.5">
+                {DEV_SOCIALS.map((s) => (
+                  <div key={s.id} className={rowCls}>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-[#f3e3c9]">{s.platform}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => copySocial(s.id, s.handle || s.url || s.platform)}
+                        title="Copy handle"
+                      >
+                        {copiedId === s.id ? <Check className="h-3.5 w-3.5 text-[#81b64c]" /> : <Copy className="h-3.5 w-3.5" />}
+                      </Button>
+                      <a
+                        href={s.url || "#"}
+                        target={s.url.startsWith("mailto:") ? undefined : "_blank"}
+                        rel={s.url.startsWith("mailto:") ? undefined : "noreferrer"}
+                        role="button"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#4a3129] bg-[#2c1e1a] px-3 text-[11px] font-medium text-[#f3e3c9] hover:bg-[#3a2620]"
+                      >
+                        <span>Open</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -697,18 +785,13 @@ export default function SettingsPage() {
                 <span>Rematch Offers</span>
                 <Toggle checked={rematchAlerts} onChange={(v) => { setRematchAlerts(v); saveExtra({ rematchAlerts: v }); }} />
               </div>
-            </div>
-          )}
-
-          {pane === "account" && (
-            <div className="space-y-2.5">
               <div className={rowCls}>
-                <span>Export Data (JSON)</span>
-                <Button size="sm" variant="outline" onClick={exportLocalData}>Export</Button>
+                <span>Your Turn Reminder</span>
+                <Toggle checked={turnReminder} onChange={(v) => { setTurnReminder(v); saveExtra({ turnReminder: v }); }} />
               </div>
               <div className={rowCls}>
-                <span>Reset Local Data</span>
-                <Button size="sm" variant="outline" onClick={resetLocal}>Reset</Button>
+                <span>Desktop Browser Notifications</span>
+                <Toggle checked={desktopNotifs} onChange={(v) => { setDesktopNotifs(v); saveExtra({ desktopNotifs: v }); }} />
               </div>
             </div>
           )}
@@ -742,6 +825,48 @@ export default function SettingsPage() {
               <div className={rowCls}>
                 <span>Thick Move Highlights</span>
                 <Toggle checked={thickHighlights} onChange={(v) => { setThickHighlights(v); saveExtra({ thickHighlights: v }); }} />
+              </div>
+              <div className={rowCls}>
+                <span>Screen Reader Move Announcements</span>
+                <Toggle checked={screenReaderMoves} onChange={(v) => { setScreenReaderMoves(v); saveExtra({ screenReaderMoves: v }); }} />
+              </div>
+            </div>
+          )}
+
+          {pane === "account" && (
+            <div className="space-y-3">
+              <div className="rounded-xl border border-[#4a3129] bg-[#160f0d] p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-sm font-semibold text-[#f3e3c9]">Rooklyn Account</div>
+                    <p className="text-[11px] text-[#a89479] mt-0.5">
+                      Playing as <span className="font-mono text-[#e5c99f]">{handles.userId || "Guest"}</span> (local browser session)
+                    </p>
+                  </div>
+                  <span className="rounded-full border border-[#4a3129] bg-[#2c1e1a] px-2.5 py-1 text-[10px] font-mono text-[#e5c99f]">
+                    Coming Soon
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#9c876c]">
+                  Sign In and Registration will let you sync ratings, saved PGN games, puzzle progress, and preferences across devices.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button size="sm" className="btn-3d-primary" disabled>
+                    Sign In
+                  </Button>
+                  <Button size="sm" variant="outline" disabled>
+                    Create Account
+                  </Button>
+                </div>
+              </div>
+
+              <div className={rowCls}>
+                <span>Export Data (JSON)</span>
+                <Button size="sm" variant="outline" onClick={exportLocalData}>Export</Button>
+              </div>
+              <div className={rowCls}>
+                <span>Reset Local Data</span>
+                <Button size="sm" variant="outline" onClick={resetLocal}>Reset</Button>
               </div>
             </div>
           )}
