@@ -91,7 +91,7 @@ function Toggle({
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
-        checked ? "bg-[#81b64c] border-[#81b64c]" : "bg-[#2c1e1a] border-[#4a3129]"
+        checked ? "bg-[#81b64c] border-[#81b64c]" : "bg-[var(--rk-surface-3)] border-[var(--rk-border)]"
       }`}
     >
       <span
@@ -311,20 +311,20 @@ export default function SettingsPage() {
 
   const activeMeta = PANES.find((p) => p.id === pane) ?? PANES[0];
   const rowCls =
-    "flex items-center justify-between gap-3 rounded-lg border border-[#3a2620] bg-[#160f0d] px-4 py-3 text-[#f3e3c9]";
+    "flex items-center justify-between gap-3 rounded-lg border border-[var(--rk-border)] bg-[var(--rk-bg)] px-4 py-3 text-[var(--rk-text)]";
 
   return (
     <div className="p-6 max-w-5xl">
-      <div className="panel-3d rounded-xl border border-[#3a2620] bg-[#221714] grid grid-cols-1 md:grid-cols-12 overflow-hidden min-h-[580px]">
-        <aside className="md:col-span-4 border-b md:border-b-0 md:border-r border-[#3a2620] bg-[#1b120f] p-3 space-y-2">
+      <div className="panel-3d rounded-xl border border-[var(--rk-border)] bg-[#18181b] grid grid-cols-1 md:grid-cols-12 overflow-hidden min-h-[580px]">
+        <aside className="md:col-span-4 border-b md:border-b-0 md:border-r border-[var(--rk-border)] bg-[var(--rk-surface)] p-3 space-y-2">
           <div className="relative px-1 pt-1">
-            <Search className="pointer-events-none absolute left-3.5 top-3.5 h-3.5 w-3.5 text-[#9c876c]" />
+            <Search className="pointer-events-none absolute left-3.5 top-3.5 h-3.5 w-3.5 text-[var(--rk-text-subtle)]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search Settings"
-              className="w-full rounded-lg border border-[#3a2620] bg-[#160f0d] py-2 pl-8 pr-3 text-xs text-[#f3e3c9] placeholder:text-[#8c765c] focus:border-[#8a4434] focus:outline-none"
+              className="w-full rounded-lg border border-[var(--rk-border)] bg-[var(--rk-bg)] py-2 pl-8 pr-3 text-xs text-[var(--rk-text)] placeholder:text-[#8c765c] focus:border-[#8a4434] focus:outline-none"
             />
           </div>
           <div className="space-y-1 pt-1">
@@ -338,11 +338,11 @@ export default function SettingsPage() {
                   onClick={() => setPane(item.id)}
                   className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs text-left transition-colors ${
                     active
-                      ? "bg-[#2c1e1a] text-[#f3e3c9] font-medium border-l-2 border-[#e5c99f]"
-                      : "text-[#c2ae92] hover:bg-[#241815] hover:text-[#f3e3c9]"
+                      ? "bg-[var(--rk-surface-3)] text-[var(--rk-text)] font-medium border-l-2 border-[#e5c99f]"
+                      : "text-[var(--rk-text-muted)] hover:bg-[var(--rk-surface-2)] hover:text-[var(--rk-text)]"
                   }`}
                 >
-                  <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[#e5c99f]" : "text-[#8c765c]"}`} />
+                  <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[var(--rk-text)]" : "text-[#8c765c]"}`} />
                   <span>{item.label}</span>
                 </button>
               );
@@ -351,8 +351,8 @@ export default function SettingsPage() {
         </aside>
 
         <section className="md:col-span-8 p-6 space-y-5 text-xs">
-          <div className="flex items-center justify-between border-b border-[#3a2620] pb-3">
-            <h1 className="text-base font-semibold text-[#f3e3c9]">{activeMeta.label}</h1>
+          <div className="flex items-center justify-between border-b border-[var(--rk-border)] pb-3">
+            <h1 className="text-base font-semibold text-[var(--rk-text)]">{activeMeta.label}</h1>
             {status && <span className="font-mono text-[11px] text-[#81b64c]">{status}</span>}
           </div>
 
@@ -371,12 +371,12 @@ export default function SettingsPage() {
                           onClick={() => setDraftTheme(key)}
                           className={`relative rounded-lg border p-2 text-center space-y-1.5 transition-colors ${
                             selected
-                              ? "border-[#81b64c] bg-[#2c1e1a]"
-                              : "border-[#3a2620] bg-[#160f0d] hover:bg-[#241815]"
+                              ? "border-[#81b64c] bg-[var(--rk-surface-3)]"
+                              : "border-[var(--rk-border)] bg-[var(--rk-bg)] hover:bg-[var(--rk-surface-2)]"
                           }`}
                         >
                           {selected && (
-                            <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#81b64c] text-[#160f0d]">
+                            <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#81b64c] text-[#09090b]">
                               <Check className="h-2.5 w-2.5 stroke-[3]" />
                             </span>
                           )}
@@ -384,7 +384,7 @@ export default function SettingsPage() {
                             <span style={{ backgroundColor: t.light }} />
                             <span style={{ backgroundColor: t.dark }} />
                           </div>
-                          <div className="text-[11px] text-[#f3e3c9]">{t.label}</div>
+                          <div className="text-[11px] text-[var(--rk-text)]">{t.label}</div>
                         </button>
                       );
                     })}
@@ -392,7 +392,7 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="md:col-span-5 flex flex-col items-center md:items-end gap-3">
-                  <div className="grid grid-cols-4 grid-rows-4 w-48 h-48 rounded-lg overflow-hidden border border-[#4a3129] shadow-lg">
+                  <div className="grid grid-cols-4 grid-rows-4 w-48 h-48 rounded-lg overflow-hidden border border-[var(--rk-border)] shadow-lg">
                     {Array.from({ length: 16 }).map((_, i) => {
                       const isDark = (Math.floor(i / 4) + (i % 4)) % 2 === 1;
                       return (
@@ -411,7 +411,7 @@ export default function SettingsPage() {
                         setDraftLight(prefs.customLight);
                         setDraftDark(prefs.customDark);
                       }}
-                      className="rounded-lg border border-[#3a2620] bg-[#2c1e1a] py-2 text-xs font-medium text-[#f3e3c9] hover:bg-[#3a2620]"
+                      className="rounded-lg border border-[var(--rk-border)] bg-[var(--rk-surface-3)] py-2 text-xs font-medium text-[var(--rk-text)] hover:bg-[#27272a]"
                     >
                       Cancel
                     </button>
@@ -435,13 +435,13 @@ export default function SettingsPage() {
               <div
                 className={`rounded-xl border p-4 space-y-4 transition-colors ${
                   draftTheme === "custom"
-                    ? "border-[#81b64c] bg-[#261a16]"
-                    : "border-[#3a2620] bg-[#160f0d]"
+                    ? "border-[#81b64c] bg-[var(--rk-surface-2)]"
+                    : "border-[var(--rk-border)] bg-[var(--rk-bg)]"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-[#f3e3c9] font-medium">
-                    <Palette className="h-4 w-4 text-[#e5c99f]" />
+                  <div className="flex items-center gap-2 text-[var(--rk-text)] font-medium">
+                    <Palette className="h-4 w-4 text-[var(--rk-text)]" />
                     <span>Custom</span>
                   </div>
                   <button
@@ -449,8 +449,8 @@ export default function SettingsPage() {
                     onClick={() => setDraftTheme("custom")}
                     className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${
                       draftTheme === "custom"
-                        ? "bg-[#81b64c] text-[#160f0d]"
-                        : "bg-[#2c1e1a] text-[#c2ae92] hover:text-[#f3e3c9]"
+                        ? "bg-[#81b64c] text-[#09090b]"
+                        : "bg-[var(--rk-surface-3)] text-[var(--rk-text-muted)] hover:text-[var(--rk-text)]"
                     }`}
                   >
                     {draftTheme === "custom" ? "Active" : "Use Custom"}
@@ -459,9 +459,9 @@ export default function SettingsPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between text-[#c2ae92]">
+                    <div className="flex items-center justify-between text-[var(--rk-text-muted)]">
                       <span>Light Square</span>
-                      <span className="font-mono text-[11px] text-[#e5c99f]">{draftLight}</span>
+                      <span className="font-mono text-[11px] text-[var(--rk-text)]">{draftLight}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <input
@@ -471,7 +471,7 @@ export default function SettingsPage() {
                           setDraftLight(e.target.value);
                           setDraftTheme("custom");
                         }}
-                        className="h-8 w-10 cursor-pointer rounded border border-[#4a3129] bg-transparent p-0.5"
+                        className="h-8 w-10 cursor-pointer rounded border border-[var(--rk-border)] bg-transparent p-0.5"
                       />
                       <input
                         type="text"
@@ -480,7 +480,7 @@ export default function SettingsPage() {
                           setDraftLight(e.target.value);
                           setDraftTheme("custom");
                         }}
-                        className="flex-1 rounded-lg border border-[#3a2620] bg-[#1b120f] px-2.5 py-1.5 font-mono text-[11px] text-[#f3e3c9]"
+                        className="flex-1 rounded-lg border border-[var(--rk-border)] bg-[var(--rk-surface)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--rk-text)]"
                       />
                     </div>
                     <div className="flex flex-wrap gap-1.5 pt-1">
@@ -496,7 +496,7 @@ export default function SettingsPage() {
                           className={`h-5 w-5 rounded border ${
                             draftLight.toLowerCase() === hex.toLowerCase()
                               ? "border-[#81b64c] scale-110"
-                              : "border-[#4a3129]"
+                              : "border-[var(--rk-border)]"
                           }`}
                           title={hex}
                         />
@@ -505,9 +505,9 @@ export default function SettingsPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between text-[#c2ae92]">
+                    <div className="flex items-center justify-between text-[var(--rk-text-muted)]">
                       <span>Dark Square</span>
-                      <span className="font-mono text-[11px] text-[#e5c99f]">{draftDark}</span>
+                      <span className="font-mono text-[11px] text-[var(--rk-text)]">{draftDark}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <input
@@ -517,7 +517,7 @@ export default function SettingsPage() {
                           setDraftDark(e.target.value);
                           setDraftTheme("custom");
                         }}
-                        className="h-8 w-10 cursor-pointer rounded border border-[#4a3129] bg-transparent p-0.5"
+                        className="h-8 w-10 cursor-pointer rounded border border-[var(--rk-border)] bg-transparent p-0.5"
                       />
                       <input
                         type="text"
@@ -526,7 +526,7 @@ export default function SettingsPage() {
                           setDraftDark(e.target.value);
                           setDraftTheme("custom");
                         }}
-                        className="flex-1 rounded-lg border border-[#3a2620] bg-[#1b120f] px-2.5 py-1.5 font-mono text-[11px] text-[#f3e3c9]"
+                        className="flex-1 rounded-lg border border-[var(--rk-border)] bg-[var(--rk-surface)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--rk-text)]"
                       />
                     </div>
                     <div className="flex flex-wrap gap-1.5 pt-1">
@@ -542,7 +542,7 @@ export default function SettingsPage() {
                           className={`h-5 w-5 rounded border ${
                             draftDark.toLowerCase() === hex.toLowerCase()
                               ? "border-[#81b64c] scale-110"
-                              : "border-[#4a3129]"
+                              : "border-[var(--rk-border)]"
                           }`}
                           title={hex}
                         />
@@ -552,7 +552,7 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <div className="space-y-2.5 pt-2 border-t border-[#3a2620]">
+              <div className="space-y-2.5 pt-2 border-t border-[var(--rk-border)]">
                 <div className={rowCls}>
                   <span>Coordinates</span>
                   <Toggle checked={showCoords} onChange={(v) => { setShowCoords(v); saveExtra({ showCoords: v }); }} />
@@ -660,16 +660,16 @@ export default function SettingsPage() {
                 Your public handles shown locally across Rooklyn. Full account sync will be available once Sign In launches.
               </p>
               <div className="space-y-1">
-                <label className="text-[#c2ae92]">User ID</label>
-                <input value={handles.userId} onChange={(e) => setHandles({ ...handles, userId: e.target.value })} placeholder="Rooklyn ID" className="w-full rounded-lg border border-[#3a2620] bg-[#160f0d] px-3 py-2 text-[#f3e3c9]" />
+                <label className="text-[var(--rk-text-muted)]">User ID</label>
+                <input value={handles.userId} onChange={(e) => setHandles({ ...handles, userId: e.target.value })} placeholder="Rooklyn ID" className="w-full rounded-lg border border-[var(--rk-border)] bg-[var(--rk-bg)] px-3 py-2 text-[var(--rk-text)]" />
               </div>
               <div className="space-y-1">
-                <label className="text-[#c2ae92]">Chess.com</label>
-                <input value={handles.cc} onChange={(e) => setHandles({ ...handles, cc: e.target.value })} placeholder="Username" className="w-full rounded-lg border border-[#3a2620] bg-[#160f0d] px-3 py-2 text-[#f3e3c9]" />
+                <label className="text-[var(--rk-text-muted)]">Chess.com</label>
+                <input value={handles.cc} onChange={(e) => setHandles({ ...handles, cc: e.target.value })} placeholder="Username" className="w-full rounded-lg border border-[var(--rk-border)] bg-[var(--rk-bg)] px-3 py-2 text-[var(--rk-text)]" />
               </div>
               <div className="space-y-1">
-                <label className="text-[#c2ae92]">Lichess</label>
-                <input value={handles.li} onChange={(e) => setHandles({ ...handles, li: e.target.value })} placeholder="Username" className="w-full rounded-lg border border-[#3a2620] bg-[#160f0d] px-3 py-2 text-[#f3e3c9]" />
+                <label className="text-[var(--rk-text-muted)]">Lichess</label>
+                <input value={handles.li} onChange={(e) => setHandles({ ...handles, li: e.target.value })} placeholder="Username" className="w-full rounded-lg border border-[var(--rk-border)] bg-[var(--rk-bg)] px-3 py-2 text-[var(--rk-text)]" />
               </div>
               <Button size="sm" className="btn-3d-primary" onClick={saveHandles}>Save</Button>
             </div>
@@ -717,11 +717,7 @@ export default function SettingsPage() {
                 <span>Show Player Ratings</span>
                 <Toggle checked={showRatings} onChange={(v) => { setShowRatings(v); saveExtra({ showRatings: v }); }} />
               </div>
-              <div className={rowCls}>
-                <span>Theme</span>
-                <span className="font-mono text-[#e5c99f]">Maple &amp; Rosewood</span>
-              </div>
-            </div>
+</div>
           )}
 
           {pane === "social" && (
@@ -734,7 +730,7 @@ export default function SettingsPage() {
                   <div key={s.id} className={rowCls}>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-[#f3e3c9]">{s.platform}</span>
+                        <span className="font-semibold text-[var(--rk-text)]">{s.platform}</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -751,7 +747,7 @@ export default function SettingsPage() {
                         target={s.url.startsWith("mailto:") ? undefined : "_blank"}
                         rel={s.url.startsWith("mailto:") ? undefined : "noreferrer"}
                         role="button"
-                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#4a3129] bg-[#2c1e1a] px-3 text-[11px] font-medium text-[#f3e3c9] hover:bg-[#3a2620]"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--rk-border)] bg-[var(--rk-surface-3)] px-3 text-[11px] font-medium text-[var(--rk-text)] hover:bg-[#27272a]"
                       >
                         <span>Open</span>
                         <ExternalLink className="h-3 w-3" />
@@ -835,19 +831,19 @@ export default function SettingsPage() {
 
           {pane === "account" && (
             <div className="space-y-3">
-              <div className="rounded-xl border border-[#4a3129] bg-[#160f0d] p-4 space-y-3">
+              <div className="rounded-xl border border-[var(--rk-border)] bg-[var(--rk-bg)] p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-sm font-semibold text-[#f3e3c9]">Rooklyn Account</div>
+                    <div className="text-sm font-semibold text-[var(--rk-text)]">Rooklyn Account</div>
                     <p className="text-[11px] text-[#a89479] mt-0.5">
-                      Playing as <span className="font-mono text-[#e5c99f]">{handles.userId || "Guest"}</span> (local browser session)
+                      Playing as <span className="font-mono text-[var(--rk-text)]">{handles.userId || "Guest"}</span> (local browser session)
                     </p>
                   </div>
-                  <span className="rounded-full border border-[#4a3129] bg-[#2c1e1a] px-2.5 py-1 text-[10px] font-mono text-[#e5c99f]">
+                  <span className="rounded-full border border-[var(--rk-border)] bg-[var(--rk-surface-3)] px-2.5 py-1 text-[10px] font-mono text-[var(--rk-text)]">
                     Coming Soon
                   </span>
                 </div>
-                <p className="text-[11px] text-[#9c876c]">
+                <p className="text-[11px] text-[var(--rk-text-subtle)]">
                   Sign In and Registration will let you sync ratings, saved PGN games, puzzle progress, and preferences across devices.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">

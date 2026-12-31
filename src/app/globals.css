@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --rk-bg: #160f0d;
-  --rk-sidebar: #1b120f;
-  --rk-surface: #221714;
-  --rk-surface-hover: #2c1e1a;
-  --rk-border: #3a2620;
+  --rk-bg: #09090b;
+  --rk-sidebar: #121215;
+  --rk-surface: #18181b;
+  --rk-surface-hover: #27272a;
+  --rk-border: #27272a;
   --rk-maple: #f3e3c9;
   --rk-maple-muted: #c2ae92;
   --rk-maple-accent: #e5c99f;

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Clock, Flame, Infinity as InfinityIcon, Zap } from "lucide-react";
+import { ChevronDown, Clock, Flame, Infinity as InfinityIcon, Zap, Flag } from "lucide-react";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
@@ -88,6 +88,7 @@ export default function PlayPage() {
   const [roomCode, setRoomCode] = useState("rooklyn-1");
   const [onlineState, setOnlineState] = useState<OnlineState>("idle");
   const [drawIncoming, setDrawIncoming] = useState(false);
+  const [confirmResign, setConfirmResign] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
 
   const workerRef = useRef<Worker | null>(null);
@@ -137,6 +138,8 @@ export default function PlayPage() {
             JSON.stringify({
               type: "move",
               room: roomCode.trim(),
+              whiteTime,
+              blackTime,
               uci: `${moved.from}${moved.to}${moved.promotion ?? ""}`,
               fen: nextFen,
             })
@@ -263,16 +266,48 @@ export default function PlayPage() {
             color?: "w" | "b";
             uci?: string;
             result?: string;
+            tcId?: string;
+            baseSeconds?: number;
+            incrementSeconds?: number;
+            whiteTime?: number;
+            blackTime?: number;
           };
           if (msg.type === "joined" || msg.type === "start") {
             setOnlineState("connected");
+            setStarted(true);
             if (msg.color) {
               setPlayerColor(msg.color);
               setOrientation(msg.color === "w" ? "white" : "black");
             }
+            // Host broadcasts its selected time control so the guest's clock matches
+            if (msg.color === "w" && ws.readyState === WebSocket.OPEN) {
+              ws.send(
+                JSON.stringify({
+                  type: "clock-sync",
+                  room: code,
+                  tcId: tc.id,
+                  baseSeconds: tc.baseSeconds,
+                  incrementSeconds: tc.incrementSeconds,
+                  whiteTime: tc.baseSeconds,
+                  blackTime: tc.baseSeconds,
+                })
+              );
+            }
+          } else if (msg.type === "clock-sync") {
+            setOnlineState("connected");
+            setStarted(true);
+            if (typeof msg.tcId === "string") {
+              const matched = TIME_CONTROLS.find((t) => t.id === msg.tcId);
+              if (matched) setTc(matched);
+            }
+            if (typeof msg.whiteTime === "number") setWhiteTime(msg.whiteTime);
+            if (typeof msg.blackTime === "number") setBlackTime(msg.blackTime);
           } else if (msg.type === "move" && msg.uci) {
             setOnlineState("connected");
+            setStarted(true);
             setDrawIncoming(false);
+            if (typeof msg.whiteTime === "number") setWhiteTime(msg.whiteTime);
+            if (typeof msg.blackTime === "number") setBlackTime(msg.blackTime);
             applyUciMove(msg.uci, true);
           } else if (msg.type === "resign") {
             setGameResult(msg.result ?? "Resign");
@@ -407,6 +442,7 @@ export default function PlayPage() {
           lastMove={lastMove}
           allowedTurn={allowedTurn}
           timeoutWinner={timeoutWinner}
+          gameResult={gameResult}
           onMove={handlePlayerMove}
         />
         </BoardFrame></div>
@@ -464,13 +500,13 @@ export default function PlayPage() {
           )}
 
           {/* Draw (hidden against bots only) */}
-          {mode !== "bots" && (
+          {mode === "online" && (
             <Button
               variant="outline"
               size="sm"
               title="Offer / Claim Draw"
               aria-label="Draw"
-              onClick={() => setGameResult("1/2-1/2 · Draw")}
+              onClick={() => { if (mode === "online" && wsRef.current?.readyState === WebSocket.OPEN) { wsRef.current.send(JSON.stringify({ type: "draw-offer", room: roomCode.trim() })); } else { setGameResult("1/2-1/2 · Draw"); } }}
               disabled={isOver || history.length === 0}
               className="h-9 w-11 p-0"
             >
@@ -481,38 +517,87 @@ export default function PlayPage() {
           )}
 
           {/* Resign */}
-          <Button
-            variant="outline"
-            size="sm"
-            title="Resign"
-            aria-label="Resign"
-            onClick={() => setGameResult(turn === "w" ? "0-1 · Resign" : "1-0 · Resign")}
-            disabled={isOver || history.length === 0}
-            className="h-9 w-11 p-0"
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-              <line x1="4" y1="22" x2="4" y2="15" />
-            </svg>
-          </Button>
+          {mode !== "local" && (
+            <Button
+              variant="outline"
+              size="sm"
+              title="Resign"
+              aria-label="Resign"
+              onClick={() => setConfirmResign(true)}
+              disabled={isOver || history.length === 0}
+              className="h-9 w-11 p-0"
+            >
+              <Flag className="h-4 w-4" />
+            </Button>
+          )}
         </div>
 
+        {confirmResign && !isOver && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+            <div className="w-full max-w-xs rounded-xl border border-[#3f3f46] bg-[#121215] p-5 shadow-2xl space-y-4">
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold text-[#f4f4f5]">Resign game?</h3>
+                <p className="text-xs text-[#a1a1aa]">
+                  Are you sure you want to resign? This will end the current game.
+                </p>
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setConfirmResign(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  className="bg-[#b33430] text-white hover:bg-[#992926]"
+                  onClick={() => {
+                    const result = turn === "w" ? "0-1 · Resign" : "1-0 · Resign";
+                    setConfirmResign(false);
+                    setGameResult(result);
+                    if (mode === "online" && wsRef.current?.readyState === WebSocket.OPEN) {
+                      wsRef.current.send(JSON.stringify({ type: "resign", room: roomCode.trim(), result }));
+                    }
+                  }}
+                >
+                  Resign
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {drawIncoming && !isOver && (
-          <div className="flex items-center gap-2 text-xs font-mono text-zinc-200">
-            <span>Draw offered</span>
-            <Button
-              size="sm"
-              onClick={() => {
-                setDrawIncoming(false);
-                setGameResult("1/2-1/2 · Draw");
-                wsRef.current?.send(JSON.stringify({ type: "draw-accept", room: roomCode.trim() }));
-              }}
-            >
-              Accept
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setDrawIncoming(false)}>
-              Decline
-            </Button>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+            <div className="w-full max-w-xs rounded-xl border border-[#3f3f46] bg-[#121215] p-5 shadow-2xl space-y-4">
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold text-[#f4f4f5]">Draw offer</h3>
+                <p className="text-xs text-[#a1a1aa]">
+                  Your opponent offered a draw. Do you want to accept?
+                </p>
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setDrawIncoming(false)}
+                >
+                  Decline ✕
+                </Button>
+                <Button
+                  size="sm"
+                  className="bg-[#81b64c] text-[#09090b] hover:bg-[#6fa03f] font-semibold"
+                  onClick={() => {
+                    setDrawIncoming(false);
+                    setGameResult("1/2-1/2 · Draw");
+                    wsRef.current?.send(JSON.stringify({ type: "draw-accept", room: roomCode.trim() }));
+                  }}
+                >
+                  Accept draw ✓
+                </Button>
+              </div>
+            </div>
           </div>
         )}
         {gameResult && (
@@ -534,7 +619,7 @@ export default function PlayPage() {
         )}
       </div>
 
-      <div className="lg:col-span-5 rounded-lg border border-[#3a2620] bg-[#160f0d] p-4 flex flex-col gap-4">
+      <div className="lg:col-span-5 rounded-lg border border-[#27272a] bg-[#09090b] p-4 flex flex-col gap-4">
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-4">
           <div className="grid grid-cols-3 gap-1.5 text-xs">
             {(
@@ -547,7 +632,16 @@ export default function PlayPage() {
               <button
                 key={key}
                 type="button"
-                onClick={() => setMode(key)}
+                onClick={() => {
+                  setMode(key);
+                  if (key === "bots") {
+                    const unlimited = TIME_CONTROLS.find((t) => t.id === "unlimited");
+                    if (unlimited) setTc(unlimited);
+                  } else if (tc.id === "unlimited") {
+                    const rapid = TIME_CONTROLS.find((t) => t.id === "10+0") ?? TIME_CONTROLS[6];
+                    setTc(rapid);
+                  }
+                }}
                 className={`rounded-md py-1.5 font-medium transition-colors ${
                   mode === key
                     ? "bg-zinc-200 text-zinc-950"
@@ -564,7 +658,7 @@ export default function PlayPage() {
               <div className="flex items-center justify-between text-xs">
                 <span className="text-[#9c876c] font-medium">Bot</span>
                 <span className="font-mono text-[#e5c99f] font-semibold">
-                  {selectedBot.name} · {selectedBot.rating}
+                  {selectedBot.title && <span className="mr-1 rounded bg-[#b33430] px-1 py-0.5 text-[9px] font-bold text-white align-middle">{selectedBot.title}</span>}{selectedBot.name} <img src={`/flags/${selectedBot.countryCode}.svg`} alt={selectedBot.country} className="inline-block h-3 w-4 rounded-[1px] object-cover align-middle mx-1" /> · {selectedBot.rating}
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2 max-h-60 overflow-y-auto pr-1 text-xs">
@@ -583,21 +677,26 @@ export default function PlayPage() {
                       onClick={() => startNewGame(bot, tc, "bots")}
                       className={`rounded-xl border p-2 flex flex-col items-center text-center gap-1 transition-all ${
                         active
-                          ? "border-[#81b64c] bg-[#2c1e1a] text-[#f3e3c9] shadow-md"
-                          : "border-[#3a2620] bg-[#160f0d] text-[#c2ae92] hover:bg-[#241815] hover:text-[#f3e3c9]"
+                          ? "border-[#81b64c] bg-[#27272a] text-[#f3e3c9] shadow-md"
+                          : "border-[#27272a] bg-[#09090b] text-[#c2ae92] hover:bg-[#1c1c20] hover:text-[#f3e3c9]"
                       }`}
                     >
-                      <span
-                        className={`flex h-9 w-9 items-center justify-center rounded-lg text-xs font-bold border ${
-                          active
-                            ? "border-[#81b64c] bg-[#81b64c]/20 text-[#e5c99f]"
-                            : "border-[#4a3129] bg-[#241815] text-[#c2ae92]"
-                        }`}
-                      >
-                        {initials}
+                      <span className="relative h-11 w-11 shrink-0">
+                        <img
+                          src={bot.avatar}
+                          alt={bot.name}
+                          className={`h-11 w-11 rounded-lg object-cover border ${
+                            active ? "border-[#81b64c]" : "border-[#3f3f46]"
+                          }`}
+                        />
+                        {bot.title && (
+                          <span className="absolute -top-1 -right-1.5 rounded bg-[#b33430] px-1 py-[1px] text-[8px] font-extrabold leading-none text-white shadow">
+                            {bot.title}
+                          </span>
+                        )}
                       </span>
                       <span className="w-full truncate text-[11px] font-medium leading-tight">
-                        {bot.name.split(" ")[0]}
+                        {bot.name.split(" ")[0]} <img src={`/flags/${bot.countryCode}.svg`} alt={bot.country} className="inline-block h-2.5 w-3.5 rounded-[1px] object-cover align-middle ml-0.5" />
                       </span>
                       <span className="font-mono text-[10px] text-[#9c876c]">
                         {bot.rating}
@@ -616,7 +715,7 @@ export default function PlayPage() {
               <button
                 type="button"
                 onClick={() => setTimeMenuOpen((v) => !v)}
-                className="flex-1 flex items-center justify-between rounded-xl border border-[#4a3129] bg-[#160f0d] px-3 py-2.5 text-xs text-[#f3e3c9] hover:bg-[#241815]"
+                className="flex-1 flex items-center justify-between rounded-xl border border-[#3f3f46] bg-[#09090b] px-3 py-2.5 text-xs text-[#f3e3c9] hover:bg-[#1c1c20]"
               >
                 <span className="flex items-center gap-2 font-medium">
                   <CategoryIcon category={tc.category} className="h-4 w-4" />
@@ -649,10 +748,10 @@ export default function PlayPage() {
                       className={`flex h-9 w-9 items-center justify-center rounded-lg border-2 text-base font-bold transition-all ${
                         active
                           ? "border-[#81b64c] scale-105 shadow-md"
-                          : "border-[#4a3129] opacity-80 hover:opacity-100"
+                          : "border-[#3f3f46] opacity-80 hover:opacity-100"
                       } ${
                         s === "w"
-                          ? "bg-[#f5f1e8] text-[#160f0d]"
+                          ? "bg-[#f5f1e8] text-[#09090b]"
                           : s === "b"
                           ? "bg-[#1a1615] text-[#f5f1e8]"
                           : "bg-gradient-to-r from-[#f5f1e8] from-50% to-[#1a1615] to-50% text-[#d97706]"
@@ -668,7 +767,7 @@ export default function PlayPage() {
             </div>
 
             {timeMenuOpen && (
-              <div className="panel-3d rounded-xl border border-[#4a3129] bg-[#1b120f] p-3 space-y-2.5 shadow-2xl">
+              <div className="panel-3d rounded-xl border border-[#3f3f46] bg-[#121215] p-3 space-y-2.5 shadow-2xl">
                 {CATEGORIES.map((cat) => {
                   const items = TIME_CONTROLS.filter((t) => t.category === cat);
                   if (items.length === 0) return null;
@@ -691,8 +790,8 @@ export default function PlayPage() {
                             }}
                             className={`rounded-lg py-1.5 font-mono text-center border transition-colors ${
                               tc.id === item.id
-                                ? "border-[#81b64c] bg-[#e5c99f] text-[#160f0d] font-semibold"
-                                : "border-[#3a2620] bg-[#160f0d] text-[#f3e3c9] hover:bg-[#241815]"
+                                ? "border-[#81b64c] bg-[#e5c99f] text-[#09090b] font-semibold"
+                                : "border-[#27272a] bg-[#09090b] text-[#f3e3c9] hover:bg-[#1c1c20]"
                             }`}
                           >
                             {item.label}
@@ -707,10 +806,10 @@ export default function PlayPage() {
           </div>
           ) : (
           <div className="space-y-2.5 pt-1">
-            <div className="space-y-2 rounded-xl border border-[#3a2620] bg-[#160f0d]/70 p-3">
-              {CATEGORIES.filter((c) => mode !== "online" || c !== "Unlimited").map((cat) => {
+            <div className="space-y-2 rounded-xl border border-[#27272a] bg-[#09090b]/70 p-3">
+              {CATEGORIES.filter((c) => mode === "bots" || c !== "Unlimited").map((cat) => {
                 const items = (
-                  mode === "online"
+                  mode !== "bots"
                     ? TIME_CONTROLS.filter((t) => t.category !== "Unlimited")
                     : TIME_CONTROLS
                 ).filter((t) => t.category === cat);
@@ -733,8 +832,8 @@ export default function PlayPage() {
                           }}
                           className={`rounded-lg py-1.5 font-mono text-center border transition-colors ${
                             tc.id === item.id
-                              ? "border-[#81b64c] bg-[#e5c99f] text-[#160f0d] font-semibold"
-                              : "border-[#3a2620] bg-[#1b120f] text-[#f3e3c9] hover:bg-[#241815]"
+                              ? "border-[#81b64c] bg-[#e5c99f] text-[#09090b] font-semibold"
+                              : "border-[#27272a] bg-[#121215] text-[#f3e3c9] hover:bg-[#1c1c20]"
                           }`}
                         >
                           {item.label}
@@ -768,10 +867,10 @@ export default function PlayPage() {
                         className={`flex h-9 w-9 items-center justify-center rounded-lg border-2 text-base font-bold transition-all ${
                           active
                             ? "border-[#81b64c] scale-105 shadow-md"
-                            : "border-[#4a3129] opacity-80 hover:opacity-100"
+                            : "border-[#3f3f46] opacity-80 hover:opacity-100"
                         } ${
                           s === "w"
-                            ? "bg-[#f5f1e8] text-[#160f0d]"
+                            ? "bg-[#f5f1e8] text-[#09090b]"
                             : s === "b"
                             ? "bg-[#1a1615] text-[#f5f1e8]"
                             : "bg-gradient-to-r from-[#f5f1e8] from-50% to-[#1a1615] to-50% text-[#d97706]"
@@ -790,21 +889,21 @@ export default function PlayPage() {
           )}
 
           {mode === "local" && (
-            <div className="space-y-2.5 rounded-xl border border-[#3a2620] bg-[#160f0d]/70 p-3 text-xs">
+            <div className="space-y-2.5 rounded-xl border border-[#27272a] bg-[#09090b]/70 p-3 text-xs">
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
                   value={whitePlayerName}
                   onChange={(e) => setWhitePlayerName(e.target.value)}
                   placeholder="White name"
-                  className="rounded-lg border border-[#3a2620] bg-[#1b120f] px-2.5 py-1.5 text-xs text-[#f3e3c9] placeholder:text-[#7c6952]"
+                  className="rounded-lg border border-[#27272a] bg-[#121215] px-2.5 py-1.5 text-xs text-[#f3e3c9] placeholder:text-[#7c6952]"
                 />
                 <input
                   type="text"
                   value={blackPlayerName}
                   onChange={(e) => setBlackPlayerName(e.target.value)}
                   placeholder="Black name"
-                  className="rounded-lg border border-[#3a2620] bg-[#1b120f] px-2.5 py-1.5 text-xs text-[#f3e3c9] placeholder:text-[#7c6952]"
+                  className="rounded-lg border border-[#27272a] bg-[#121215] px-2.5 py-1.5 text-xs text-[#f3e3c9] placeholder:text-[#7c6952]"
                 />
               </div>
               <label className="flex items-center justify-between text-[#f3e3c9]">
@@ -869,7 +968,7 @@ export default function PlayPage() {
                   <div
                     key={row}
                     className={`grid grid-cols-[2.25rem_1fr_1fr] items-center rounded px-1.5 py-1 ${
-                      row % 2 === 0 ? "bg-[#241815]/60" : "bg-transparent"
+                      row % 2 === 0 ? "bg-[#1c1c20]/60" : "bg-transparent"
                     }`}
                   >
                     <span className="text-[#8c7b6b]">{row + 1}.</span>

@@ -47,7 +47,7 @@ function PlayerBar({ player }: { player: PlayerInfo }) {
             </div>
           )}
           {player.online && (
-            <span className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#160f0d] bg-[#81b64c]" />
+            <span className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#09090b] bg-[#81b64c]" />
           )}
         </div>
 

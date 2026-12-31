@@ -37,11 +37,11 @@ function getPalette(setId: PieceSetId, isWhite: boolean): Palette {
   switch (setId) {
     case "neo":
       return isWhite
-        ? { fill: "#fff7e8", stroke: "#4a3129", detail: "#e5c99f", strokeWidth: 2.2, shadow: "drop-shadow(0 2px 2px rgba(0,0,0,0.35))" }
-        : { fill: "#2c1e1a", stroke: "#0e0907", detail: "#563329", strokeWidth: 2.2, shadow: "drop-shadow(0 2px 2px rgba(0,0,0,0.55))" };
+        ? { fill: "#fff7e8", stroke: "#3f3f46", detail: "#e5c99f", strokeWidth: 2.2, shadow: "drop-shadow(0 2px 2px rgba(0,0,0,0.35))" }
+        : { fill: "#27272a", stroke: "#0e0907", detail: "#52525b", strokeWidth: 2.2, shadow: "drop-shadow(0 2px 2px rgba(0,0,0,0.55))" };
     case "staunton":
       return isWhite
-        ? { fill: "#f5f1e8", stroke: "#160f0d", detail: "#160f0d", strokeWidth: 3.1 }
+        ? { fill: "#f5f1e8", stroke: "#09090b", detail: "#09090b", strokeWidth: 3.1 }
         : { fill: "#1f1715", stroke: "#f3e3c9", detail: "#e5c99f", strokeWidth: 2.4 };
     case "wood":
       return isWhite

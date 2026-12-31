@@ -42,6 +42,7 @@ export interface RooklynPrefs {
   theme: BoardThemeKey;
   customLight: string;
   customDark: string;
+  uiTheme: "dark" | "light";
   sound: boolean;
   autoQueen: boolean;
   depth: number;
@@ -53,6 +54,7 @@ export const DEFAULT_PREFS: RooklynPrefs = {
   theme: "bw",
   customLight: "#f2f2f2",
   customDark: "#262626",
+  uiTheme: "dark",
   sound: true,
   autoQueen: true,
   depth: 16,

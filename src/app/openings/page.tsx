@@ -100,7 +100,7 @@ export default function OpeningsPage() {
         >
           <RooklynBoard fen={fen} lastMove={lastMove} onMove={handleBoardMove} />
         </BoardFrame></div>
-        <div className="flex w-full max-w-[560px] flex-wrap items-center justify-between gap-2 rounded-lg border border-[#3a2620] bg-[#160f0d] p-2.5">
+        <div className="flex w-full max-w-[560px] flex-wrap items-center justify-between gap-2 rounded-lg border border-[#27272a] bg-[#09090b] p-2.5">
           <Button variant="outline" size="sm" onClick={stepBack} disabled={sans.length === 0}>
             Back
           </Button>
@@ -125,7 +125,7 @@ export default function OpeningsPage() {
         </div>
       </div>
 
-      <div className="w-full min-w-0 lg:col-span-5 rounded-lg border border-[#3a2620] bg-[#160f0d] p-4 space-y-3"><h2 className="text-lg font-bold text-[#f3ece4]">Openings</h2>
+      <div className="w-full min-w-0 lg:col-span-5 rounded-lg border border-[#27272a] bg-[#09090b] p-4 space-y-3"><h2 className="text-lg font-bold text-[#f3ece4]">Openings</h2>
         <div className="text-xs font-mono text-zinc-300">{label}</div>
         {sans.length > 0 && (
           <div className="text-xs font-mono text-zinc-400">

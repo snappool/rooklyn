@@ -281,10 +281,10 @@ export default function HomePage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
         <Link
           href="/play?mode=bot"
-          className="panel-3d group flex items-center justify-between rounded-xl border border-[#3a2620] bg-[#1b120f] p-3.5 hover:border-[#563329] hover:bg-[#241815] transition-colors"
+          className="panel-3d group flex items-center justify-between rounded-xl border border-[#27272a] bg-[#121215] p-3.5 hover:border-[#52525b] hover:bg-[#1c1c20] transition-colors"
         >
           <span className="flex items-center gap-3 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#4a3129] bg-[#2c1e1a] text-[#e5c99f]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3f3f46] bg-[#27272a] text-[#e5c99f]">
               <Bot className="h-4 w-4" />
             </span>
             <span className="min-w-0">
@@ -297,10 +297,10 @@ export default function HomePage() {
 
         <Link
           href="/play?mode=local"
-          className="panel-3d group flex items-center justify-between rounded-xl border border-[#3a2620] bg-[#1b120f] p-3.5 hover:border-[#563329] hover:bg-[#241815] transition-colors"
+          className="panel-3d group flex items-center justify-between rounded-xl border border-[#27272a] bg-[#121215] p-3.5 hover:border-[#52525b] hover:bg-[#1c1c20] transition-colors"
         >
           <span className="flex items-center gap-3 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#4a3129] bg-[#2c1e1a] text-[#81b64c]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3f3f46] bg-[#27272a] text-[#81b64c]">
               <Users className="h-4 w-4" />
             </span>
             <span className="min-w-0">
@@ -313,10 +313,10 @@ export default function HomePage() {
 
         <Link
           href="/openings"
-          className="panel-3d group flex items-center justify-between rounded-xl border border-[#3a2620] bg-[#1b120f] p-3.5 hover:border-[#563329] hover:bg-[#241815] transition-colors"
+          className="panel-3d group flex items-center justify-between rounded-xl border border-[#27272a] bg-[#121215] p-3.5 hover:border-[#52525b] hover:bg-[#1c1c20] transition-colors"
         >
           <span className="flex items-center gap-3 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#4a3129] bg-[#2c1e1a] text-[#8fa876]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3f3f46] bg-[#27272a] text-[#8fa876]">
               <BookOpen className="h-4 w-4" />
             </span>
             <span className="min-w-0">

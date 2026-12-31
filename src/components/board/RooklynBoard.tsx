@@ -76,6 +76,7 @@ export function RooklynBoard({
   interactive = true,
   allowedTurn,
   timeoutWinner,
+  gameResult,
   moveBadge,
 }: {
   fen: string;
@@ -86,6 +87,7 @@ export function RooklynBoard({
   interactive?: boolean;
   allowedTurn?: "w" | "b";
   timeoutWinner?: "w" | "b" | null;
+  gameResult?: string | null;
   moveBadge?: MoveBadge | null;
 }) {
   const [pieceSet, setPieceSet] = useState("classic");
@@ -142,7 +144,7 @@ export function RooklynBoard({
     const prev = prevBoardRef.current;
     prevBoardRef.current = { placement, count };
     if (!prev || prev.placement === placement || !soundOn) return;
-    if (chess.isGameOver() || timeoutWinner) {
+    if (chess.isGameOver() || timeoutWinner || gameResult) {
       playChessSound("end");
     } else if (chess.inCheck()) {
       playChessSound("check");
@@ -151,15 +153,40 @@ export function RooklynBoard({
     } else {
       playChessSound("move");
     }
-  }, [chess, fen, soundOn, timeoutWinner]);
+  }, [chess, fen, soundOn, timeoutWinner, gameResult]);
 
   const outcome = useMemo(() => {
+    if (gameResult) {
+      if (gameResult.includes("1-0")) {
+        return {
+          kind: "checkmate" as const,
+          label: "1-0",
+          sub: gameResult.includes("Resign") ? "Resignation" : "Win",
+          winner: "w" as const,
+        };
+      }
+      if (gameResult.includes("0-1")) {
+        return {
+          kind: "checkmate" as const,
+          label: "0-1",
+          sub: gameResult.includes("Resign") ? "Resignation" : "Win",
+          winner: "b" as const,
+        };
+      }
+      return {
+        kind: "draw" as const,
+        label: "1/2-1/2",
+        sub: "Draw",
+        winner: null,
+      };
+    }
     if (timeoutWinner) {
       return {
         kind: "checkmate" as const,
         label: timeoutWinner === "w" ? "1-0" : "0-1",
         sub: "Time",
         winner: timeoutWinner,
+  gameResult,
   moveBadge,
       };
     }
@@ -188,7 +215,7 @@ export function RooklynBoard({
       };
     }
     return null;
-  }, [chess, timeoutWinner]);
+  }, [chess, timeoutWinner, gameResult]);
 
   const canMovePiece = (sq: Square) => {
     if (!interactive || !onMove || outcome) return false;
@@ -295,7 +322,7 @@ export function RooklynBoard({
               backgroundColor: moveBadge.color ?? "#81b64c",
               zIndex: 30,
             }}
-            className="pointer-events-none flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#160f0d] text-[11px] font-bold leading-none text-white shadow-md"
+            className="pointer-events-none flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#09090b] text-[11px] font-bold leading-none text-white shadow-md"
           >
             {moveBadge.symbol}
           </div>
@@ -349,7 +376,7 @@ export function RooklynBoard({
             <span
               key={`${moveBadge.square}-${moveBadge.label}`}
               title={moveBadge.label}
-              className="rk-move-badge pointer-events-none absolute z-20 flex h-6 w-6 -translate-x-[72%] -translate-y-[18%] items-center justify-center rounded-full text-[11px] font-extrabold shadow-md ring-2 ring-[#160f0d]"
+              className="rk-move-badge pointer-events-none absolute z-20 flex h-6 w-6 -translate-x-[72%] -translate-y-[18%] items-center justify-center rounded-full text-[11px] font-extrabold shadow-md ring-2 ring-[#09090b]"
               style={{
                 left: `${pos.leftPct}%`,
                 top: `${pos.topPct}%`,

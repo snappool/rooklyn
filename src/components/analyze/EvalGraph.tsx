@@ -65,7 +65,7 @@ export function EvalGraph({
   const activePoint = pts[Math.max(0, Math.min(pts.length - 1, activePly))] ?? null;
 
   return (
-    <div className="w-full rounded-lg border border-[#3a2620] bg-[#160f0d] p-1.5 select-none">
+    <div className="w-full rounded-lg border border-[#27272a] bg-[#09090b] p-1.5 select-none">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full cursor-pointer overflow-hidden rounded"
@@ -86,7 +86,7 @@ export function EvalGraph({
           </clipPath>
         </defs>
 
-        <rect x="0" y="0" width={width} height={mid} fill="#241815" />
+        <rect x="0" y="0" width={width} height={mid} fill="#1c1c20" />
         <rect x="0" y={mid} width={width} height={mid} fill="#140e0c" />
 
         {areaPath && (
