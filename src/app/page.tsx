@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BookOpen, Bot, ChevronRight, RefreshCw, Users } from "lucide-react";
@@ -38,6 +40,7 @@ function resultTone(res: string): string {
 }
 
 export default function HomePage() {
+  const { data: session } = useSession();
   const [handles, setHandles] = useState<{ userId?: string; cc?: string; li?: string }>({});
   const [games, setGames] = useState<RecentGame[]>([]);
   const [syncing, setSyncing] = useState(false);
@@ -129,10 +132,26 @@ export default function HomePage() {
       <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-4 py-3 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#d4a44b]/45 bg-[#d4a44b]/15 text-sm font-semibold text-[#f5e6c8]">
-            {initial}
+            {(session?.user?.name || displayName).charAt(0).toUpperCase()}
           </span>
           <div className="min-w-0">
-            <div className="text-sm font-medium text-[#f5f1e8] truncate">{displayName}</div>
+            <div className="flex items-center gap-2">
+              <div className="text-sm font-semibold text-[#f5f1e8] truncate">{session?.user?.name || displayName}</div>
+              {session?.user && (() => {
+                const elo = (session.user as { elo?: number }).elo ?? 400;
+                const tier =
+                  elo >= 1800 ? "Grandmaster" :
+                  elo >= 1500 ? "Queen" :
+                  elo >= 1200 ? "Rook" :
+                  elo >= 900 ? "Bishop" :
+                  elo >= 600 ? "Knight" : "Pawn";
+                return (
+                  <span className="rounded-full border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[10px] font-mono text-[#e5c99f]">
+                    {tier} · {elo} Elo
+                  </span>
+                );
+              })()}
+            </div>
             <div className="text-xs font-mono text-zinc-400 truncate flex flex-wrap gap-3">
               {handles.cc ? (
                 <span className="text-[#81b64c]">Chess.com · {handles.cc}</span>
@@ -155,7 +174,7 @@ export default function HomePage() {
             href="/profile"
             className="rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-zinc-200 hover:bg-zinc-800"
           >
-            Accounts
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           </Link>
         </div>
       </section>

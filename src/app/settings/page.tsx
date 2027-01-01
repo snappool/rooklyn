@@ -1,5 +1,8 @@
 "use client";
 
+
+import { useSession, signOut } from "next-auth/react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   Accessibility,
@@ -53,12 +56,12 @@ const DEV_SOCIALS: Array<{
   handle: string;
   url: string;
 }> = [
-  { id: "x", platform: "X (Twitter)", handle: "", url: "" },
-  { id: "instagram", platform: "Instagram", handle: "", url: "" },
-  { id: "github", platform: "GitHub", handle: "", url: "" },
-  { id: "youtube", platform: "YouTube", handle: "", url: "" },
-  { id: "discord", platform: "Discord", handle: "", url: "" },
-  { id: "email", platform: "Email", handle: "", url: "" },
+  { id: "x", platform: "X", handle: "@Rinshad207", url: "https://x.com/Rinshad207" },
+  { id: "instagram", platform: "Instagram", handle: "@auschwahlen", url: "https://www.instagram.com/auschwahlen/" },
+  { id: "github", platform: "GitHub", handle: "@snappool", url: "https://github.com/snappool" },
+  { id: "youtube", platform: "YouTube", handle: "@snappool", url: "https://www.youtube.com/@snappool" },
+  { id: "discord", platform: "Discord", handle: "1023608636209123348", url: "https://discord.com/users/1023608636209123348" },
+  { id: "email", platform: "Email", handle: "jserver207@gmail.com", url: "mailto:jserver207@gmail.com" },
 ];
 
 const PANES: Array<{
@@ -67,9 +70,10 @@ const PANES: Array<{
   icon: React.ComponentType<{ className?: string }>;
   keywords: string;
 }> = [
+  
+  { id: "profile", label: "Profile", icon: User, keywords: "username handle chess.com lichess" },
   { id: "board", label: "Board", icon: Grid, keywords: "theme colors wood sheesham custom palette coordinates arrows piece" },
   { id: "gameplay", label: "Gameplay", icon: Hand, keywords: "auto queen sound premove engine depth notation resign" },
-  { id: "profile", label: "Profile", icon: User, keywords: "username handle chess.com lichess" },
   { id: "interface", label: "Interface", icon: Monitor, keywords: "sidebar compact animations clock eval zen" },
   { id: "social", label: "Social", icon: Users, keywords: "dev developer instagram x twitter github youtube discord email handle" },
   { id: "notifications", label: "Notifications", icon: Bell, keywords: "alerts reminders match draw sound time" },
@@ -104,7 +108,21 @@ function Toggle({
 }
 
 export default function SettingsPage() {
-  const [pane, setPane] = useState<Pane>("board");
+  const { data: session } = useSession();
+  const [linkSite, setLinkSite] = useState<"cc" | "li">("cc");
+  const [linkUser, setLinkUser] = useState("");
+  const [savedHandles, setSavedHandles] = useState<{ cc: string; li: string }>({ cc: "", li: "" });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("rooklyn_handles");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        setSavedHandles({ cc: (parsed.cc || "").trim(), li: (parsed.li || "").trim() });
+      }
+    } catch {}
+  }, []);
+  const [pane, setPane] = useState<PaneId>("profile");
   const [search, setSearch] = useState("");
   const [prefs, setPrefs] = useState<RooklynPrefs>(DEFAULT_PREFS);
   const [draftTheme, setDraftTheme] = useState<BoardThemeKey>(DEFAULT_PREFS.theme);
@@ -655,24 +673,174 @@ export default function SettingsPage() {
           )}
 
           {pane === "profile" && (
-            <div className="space-y-3 max-w-md">
-              <p className="text-[11px] text-[#a89479]">
-                Your public handles shown locally across Rooklyn. Full account sync will be available once Sign In launches.
-              </p>
-              <div className="space-y-1">
-                <label className="text-[var(--rk-text-muted)]">User ID</label>
-                <input value={handles.userId} onChange={(e) => setHandles({ ...handles, userId: e.target.value })} placeholder="Rooklyn ID" className="w-full rounded-lg border border-[var(--rk-border)] bg-[var(--rk-bg)] px-3 py-2 text-[var(--rk-text)]" />
+            
+            !session?.user ? (
+              <div className="rounded-xl border border-[var(--rk-border)] bg-[var(--rk-bg)] p-6 text-center space-y-3">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[var(--rk-border)] bg-[var(--rk-surface-2)] text-sm font-semibold text-[var(--rk-text-muted)]">
+                  ?
+                </div>
+                <div className="space-y-1">
+                  <div className="text-sm font-semibold text-[var(--rk-text)]">Log in to view your Profile</div>
+                </div>
+                <div className="pt-1">
+                  <Link href="/login">
+                    <Button size="sm" className="btn-3d-primary">
+                      Log In
+                    </Button>
+                  </Link>
+                </div>
               </div>
-              <div className="space-y-1">
-                <label className="text-[var(--rk-text-muted)]">Chess.com</label>
-                <input value={handles.cc} onChange={(e) => setHandles({ ...handles, cc: e.target.value })} placeholder="Username" className="w-full rounded-lg border border-[var(--rk-border)] bg-[var(--rk-bg)] px-3 py-2 text-[var(--rk-text)]" />
+            ) : (
+              <div className="space-y-4">
+                {(() => {
+                  const displayName = session.user.name || session.user.email || "Player";
+                  const elo = (session.user as { elo?: number }).elo ?? 400;
+                  const tier =
+                    elo >= 1800 ? "Grandmaster" :
+                    elo >= 1500 ? "Queen" :
+                    elo >= 1200 ? "Rook" :
+                    elo >= 900 ? "Bishop" :
+                    elo >= 600 ? "Knight" : "Pawn";
+                  return (
+                    <div className="flex items-center justify-between rounded-xl border border-[var(--rk-border)] bg-[var(--rk-bg)] p-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#d4a44b]/50 bg-[#d4a44b]/15 text-base font-bold text-[#f5e6c8]">
+                          {displayName.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-[var(--rk-text)]">{displayName}</div>
+                          <div className="text-[11px] font-mono text-[var(--rk-text-muted)]">
+                            {tier} · {elo} Elo
+                          </div>
+                        </div>
+                      </div>
+                      <span className="rounded-full border border-[var(--rk-border)] bg-[var(--rk-surface-3)] px-2.5 py-0.5 text-[10px] font-mono text-[#e5c99f]">
+                        {tier}
+                      </span>
+                    </div>
+                  );
+                })()}
+                <div className="overflow-hidden rounded-xl border border-[var(--rk-border)] bg-[var(--rk-bg)] divide-y divide-[var(--rk-border)]">
+                  {/* Chess.com row */}
+                  <div className="flex items-center gap-3 px-4 py-3">
+                    <div className="flex w-28 shrink-0 items-center gap-2 text-xs font-semibold text-[var(--rk-text)]">
+                      <img
+                        src="/icons/chess-com.png"
+                        alt="Chess.com"
+                        className="h-4 w-4 rounded-sm object-contain mix-blend-lighten"
+                      />
+                      <span>Chess.com</span>
+                    </div>
+
+                    {savedHandles.cc ? (
+                      <>
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--rk-text)]">
+                          {savedHandles.cc}
+                        </span>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            const next = { ...handles, cc: "" };
+                            setHandles(next);
+                            setSavedHandles((prev) => ({ ...prev, cc: "" }));
+                            try {
+                              localStorage.setItem("rooklyn_handles", JSON.stringify(next));
+                            } catch {}
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <input
+                          value={handles.cc}
+                          onChange={(e) => setHandles({ ...handles, cc: e.target.value })}
+                          placeholder="Username"
+                          className="min-w-0 flex-1 rounded-lg border border-[var(--rk-border)] bg-[var(--rk-surface-2)] px-3 py-1.5 text-xs text-[var(--rk-text)] placeholder:text-[var(--rk-text-muted)] focus:border-[var(--rk-text-muted)] focus:outline-none"
+                        />
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            const val = handles.cc.trim();
+                            if (!val) return;
+                            const next = { ...handles, cc: val };
+                            setHandles(next);
+                            setSavedHandles((prev) => ({ ...prev, cc: val }));
+                            try {
+                              localStorage.setItem("rooklyn_handles", JSON.stringify(next));
+                            } catch {}
+                          }}
+                        >
+                          Save
+                        </Button>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Lichess row */}
+                  <div className="flex items-center gap-3 px-4 py-3">
+                    <div className="flex w-28 shrink-0 items-center gap-2 text-xs font-semibold text-[var(--rk-text)]">
+                      <img
+                        src="/icons/lichess.png"
+                        alt="Lichess"
+                        className="h-4 w-4 object-contain invert opacity-90"
+                      />
+                      <span>Lichess</span>
+                    </div>
+
+                    {savedHandles.li ? (
+                      <>
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--rk-text)]">
+                          {savedHandles.li}
+                        </span>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            const next = { ...handles, li: "" };
+                            setHandles(next);
+                            setSavedHandles((prev) => ({ ...prev, li: "" }));
+                            try {
+                              localStorage.setItem("rooklyn_handles", JSON.stringify(next));
+                            } catch {}
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <input
+                          value={handles.li}
+                          onChange={(e) => setHandles({ ...handles, li: e.target.value })}
+                          placeholder="Username"
+                          className="min-w-0 flex-1 rounded-lg border border-[var(--rk-border)] bg-[var(--rk-surface-2)] px-3 py-1.5 text-xs text-[var(--rk-text)] placeholder:text-[var(--rk-text-muted)] focus:border-[var(--rk-text-muted)] focus:outline-none"
+                        />
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            const val = handles.li.trim();
+                            if (!val) return;
+                            const next = { ...handles, li: val };
+                            setHandles(next);
+                            setSavedHandles((prev) => ({ ...prev, li: val }));
+                            try {
+                              localStorage.setItem("rooklyn_handles", JSON.stringify(next));
+                            } catch {}
+                          }}
+                        >
+                          Save
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
               </div>
-              <div className="space-y-1">
-                <label className="text-[var(--rk-text-muted)]">Lichess</label>
-                <input value={handles.li} onChange={(e) => setHandles({ ...handles, li: e.target.value })} placeholder="Username" className="w-full rounded-lg border border-[var(--rk-border)] bg-[var(--rk-bg)] px-3 py-2 text-[var(--rk-text)]" />
-              </div>
-              <Button size="sm" className="btn-3d-primary" onClick={saveHandles}>Save</Button>
-            </div>
+            )
           )}
 
           {pane === "interface" && (
@@ -722,9 +890,6 @@ export default function SettingsPage() {
 
           {pane === "social" && (
             <div className="space-y-3">
-              <p className="text-[11px] text-[#a89479]">
-                Follow Rooklyn development, share feedback, or reach out to the developer directly.
-              </p>
               <div className="space-y-2.5">
                 {DEV_SOCIALS.map((s) => (
                   <div key={s.id} className={rowCls}>
@@ -831,30 +996,52 @@ export default function SettingsPage() {
 
           {pane === "account" && (
             <div className="space-y-3">
-              <div className="rounded-xl border border-[var(--rk-border)] bg-[var(--rk-bg)] p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-sm font-semibold text-[var(--rk-text)]">Rooklyn Account</div>
-                    <p className="text-[11px] text-[#a89479] mt-0.5">
-                      Playing as <span className="font-mono text-[var(--rk-text)]">{handles.userId || "Guest"}</span> (local browser session)
-                    </p>
+              {!session?.user ? (
+                <div className="rounded-xl border border-[var(--rk-border)] bg-[var(--rk-bg)] p-6 text-center space-y-3">
+                  <div className="text-sm font-semibold text-[var(--rk-text)]">Log in or create new Account</div>
+                  <div className="flex justify-center gap-2">
+                    <Link href="/login">
+                      <Button size="sm" className="btn-3d-primary">Log In</Button>
+                    </Link>
+                    <Link href="/login">
+                      <Button size="sm" variant="outline">Create Account</Button>
+                    </Link>
                   </div>
-                  <span className="rounded-full border border-[var(--rk-border)] bg-[var(--rk-surface-3)] px-2.5 py-1 text-[10px] font-mono text-[var(--rk-text)]">
-                    Coming Soon
-                  </span>
                 </div>
-                <p className="text-[11px] text-[var(--rk-text-subtle)]">
-                  Sign In and Registration will let you sync ratings, saved PGN games, puzzle progress, and preferences across devices.
-                </p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <Button size="sm" className="btn-3d-primary" disabled>
-                    Sign In
-                  </Button>
-                  <Button size="sm" variant="outline" disabled>
-                    Create Account
-                  </Button>
+              ) : (
+                <div className="overflow-hidden rounded-xl border border-[var(--rk-border)] bg-[var(--rk-bg)] divide-y divide-[var(--rk-border)]">
+                  <div className="flex items-center justify-between gap-4 px-5 py-4">
+                    <span className="text-sm font-medium text-[var(--rk-text)]">Email</span>
+                    <span className="rounded-lg border border-[var(--rk-border)] bg-[var(--rk-surface-2)] px-3.5 py-1.5 text-xs text-[var(--rk-text)]">
+                      {session.user.email}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 px-5 py-4">
+                    <span className="text-sm font-medium text-[var(--rk-text)]">Member since</span>
+                    <span className="rounded-lg border border-[var(--rk-border)] bg-[var(--rk-surface-2)] px-3.5 py-1.5 text-xs text-[var(--rk-text)]">
+                      {new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 px-5 py-4">
+                    <div>
+                      <div className="text-sm font-medium text-[var(--rk-text)]">Password</div>
+                      <div className="text-[11px] text-[var(--rk-text-muted)]">For email log-in</div>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={() => alert("Password change flow coming soon.")}>
+                      Change password
+                    </Button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 px-5 py-4">
+                    <span className="text-sm font-medium text-[var(--rk-text)]">Session</span>
+                    <Button size="sm" variant="outline" onClick={() => signOut({ callbackUrl: "/login" })}>
+                      Log out
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className={rowCls}>
                 <span>Export Data (JSON)</span>

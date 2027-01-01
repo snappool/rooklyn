@@ -1,5 +1,8 @@
 "use client";
 
+
+import { useSession, signOut } from "next-auth/react";
+import { LogIn, LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -91,6 +94,7 @@ function RookLogo() {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const { data: session } = useSession();
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
 
@@ -203,7 +207,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <nav className="flex flex-col gap-1 text-sm w-full pt-3 border-t border-[#27272a]">
-          {BOTTOM_NAV.map(renderNavItem)}
+                    {!session?.user && (
+            <Link
+              href="/login"
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-[#27272a] hover:text-white transition-colors"
+            >
+              <LogIn className="h-4 w-4 shrink-0 text-zinc-400" />
+              <span>Log In</span>
+            </Link>
+          )}
+          {BOTTOM_NAV.filter((item) => item.href !== "/profile" || !!session?.user).map(renderNavItem)}
         </nav>
       </aside>
 

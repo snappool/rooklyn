@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useSession } from "next-auth/react";
 import { ChevronDown, Clock, Flame, Infinity as InfinityIcon, Zap, Flag } from "lucide-react";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -51,6 +53,7 @@ function CategoryIcon({ category, className = "h-4 w-4" }: { category: string; c
   }
 }
 export default function PlayPage() {
+  const { data: session } = useSession();
   const [mode, setMode] = useState<PlayMode>("bots");
 
   useEffect(() => {
@@ -392,9 +395,13 @@ export default function PlayPage() {
 
   const bottomLabel =
     mode === "bots"
-      ? "You"
+      ? session?.user
+        ? `${session.user.name || "You"} (${(session.user as { elo?: number }).elo ?? 400})`
+        : "You"
       : mode === "online"
-      ? "You"
+      ? session?.user
+        ? `${session.user.name || "You"} (${(session.user as { elo?: number }).elo ?? 400})`
+        : "You"
       : orientation === "white"
       ? "White"
       : "Black";
